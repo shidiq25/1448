@@ -182,7 +182,6 @@
         <span id="liveClock" class="text-xl sm:text-2xl font-extrabold"></span>
         <span class="w-px h-6 bg-white/25"></span>
         <span id="nextPrayerName" class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-brand-goldSoft"></span>
-        <span id="nextPrayerCountdown" class="text-lg sm:text-2xl font-extrabold text-brand-gold"></span>
       </div>
       <div class="flex-1 overflow-hidden flex items-center h-full bg-white">
         <div id="tickerText" class="ticker-track text-sm sm:text-base font-semibold text-brand-navyDark">
@@ -338,7 +337,10 @@
 
       const next = getNextPrayerInfo(now);
       document.getElementById("nextPrayerName").textContent = `${prayerKey ? "" : "±"}${next.name} ${next.time}`;
-      document.getElementById("nextPrayerCountdown").textContent = formatHMS(next.diffSec);
+      const cdEl = document.getElementById("slide1Countdown");
+      const nameEl = document.getElementById("slide1NextName");
+      if (cdEl) cdEl.textContent = formatHMS(next.diffSec);
+      if (nameEl) nameEl.textContent = `${next.name.toUpperCase()} (${next.time})`;
     }
 
     // ID kota dicari lewat API, jadi tidak perlu ditebak. Bisa dipaksa lewat CONFIG "kotaId".
@@ -370,6 +372,7 @@
         }
         prayerTimes = times;
         prayerKey = key;
+        renderCurrentSlide();
       } catch (e) {
         prayerRetryAt = Date.now() + 60000;
         badge.textContent = "Jadwal sholat: perkiraan (API gagal)";
@@ -378,21 +381,20 @@
     }
 
     const ALL_SLIDES = [
+      { id: "prayer_media",   title: "JADWAL SHOLAT & GALERI MASJID" },
       { id: "today_tomorrow", title: "HARI INI & BESOK (KULIAH SUBUH, TAKJIL & TADARUS)" },
       { id: "upcoming",       title: "JADWAL TAKJIL & TADARUS MENDATANG" },
       { id: "infaq",          title: "LAPORAN INFAQ RAMADHAN" },
       { id: "agenda",         title: "AGENDA KEGIATAN RAMADHAN" },
-      { id: "panitia",        title: "SUSUNAN KEPANITIAAN" },
-      { id: "gallery",        title: "GALERI MASJID" }
+      { id: "panitia",        title: "SUSUNAN KEPANITIAAN" }
     ];
     let SLIDES = [];
 
-    // Jadwal dilewati setelah tanggal terakhir; galeri dilewati bila kosong.
+    // Slide takjil dilewati setelah tanggal terakhir jadwal.
     function updateSlideList() {
       const hasSchedule = JADWAL.length > 0 && appState.activeDate <= JADWAL[JADWAL.length - 1].date;
       const current = SLIDES[currentSlideIndex]?.id;
       SLIDES = ALL_SLIDES.filter(s =>
-        s.id === "gallery" ? appState.media.length > 0 :
         s.id === "today_tomorrow" || s.id === "upcoming" ? hasSchedule : true);
       const at = SLIDES.findIndex(s => s.id === current);
       currentSlideIndex = at >= 0 ? at : currentSlideIndex % SLIDES.length;
@@ -415,7 +417,7 @@
       const vp = document.getElementById("slideViewport");
       let content = "";
       switch (active.id) {
-        case "gallery":        content = buildGallery(); break;
+        case "prayer_media":   content = buildSlide1PrayerAndMedia(); break;
         case "today_tomorrow": content = buildSlide2TodayTomorrow(); break;
         case "upcoming":       content = buildSlide3Upcoming(); break;
         case "infaq":          content = buildSlide4Infaq(); break;
@@ -425,15 +427,99 @@
       vp.innerHTML = `<div class="slide-enter h-full w-full">${content}</div>`;
     }
 
-    function buildGallery() {
-      const m = appState.media[mediaIndex % appState.media.length];
-      const view = m.type === "video"
-        ? `<video src="${esc(m.url)}" autoplay muted loop playsinline class="w-full h-full object-contain"></video>`
-        : `<img src="${esc(m.url)}" alt="${esc(m.title)}" class="w-full h-full object-contain" />`;
+    function buildSlide1PrayerAndMedia() {
+      const now = new Date();
+      const next = getNextPrayerInfo(now);
+      const order = ["Imsak", "Subuh", "Terbit", "Dzuhur", "Ashar", "Maghrib", "Isya"];
+
+      const prayerListHtml = order.map(name => {
+        const isActive = next.name === name;
+        return `
+          <div class="flex items-center justify-between px-4 py-2 sm:py-2.5 rounded-2xl border transition ${
+            isActive
+              ? 'bg-gradient-to-r from-brand-green to-brand-greenLight text-white border-brand-green active-prayer shadow-md'
+              : 'bg-slate-50/90 text-slate-800 border-brand-border'
+          }">
+            <span class="text-sm sm:text-base font-bold uppercase tracking-wide ${isActive ? 'text-white' : 'text-slate-600'}">${name}</span>
+            <span class="text-xl sm:text-2xl font-extrabold tabular-nums ${isActive ? 'text-white' : 'text-brand-navyDark'}">${prayerTimes[name]}</span>
+          </div>
+        `;
+      }).join("");
+
+      let rightPanelHtml = "";
+      if (Array.isArray(appState.media) && appState.media.length > 0) {
+        const m = appState.media[mediaIndex % appState.media.length];
+        if (m.type === "video") {
+          rightPanelHtml = `
+            <div class="relative w-full h-full bg-slate-900 rounded-3xl overflow-hidden shadow-card flex items-center justify-center">
+              <video src="${esc(m.url)}" autoplay muted loop playsinline class="w-full h-full object-contain"></video>
+              <div class="absolute bottom-4 left-4 right-4 bg-black/55 backdrop-blur-sm text-white px-4 py-2 rounded-2xl text-sm font-bold truncate">
+                ${esc(m.title)}
+              </div>
+            </div>
+          `;
+        } else {
+          rightPanelHtml = `
+            <div class="relative w-full h-full bg-slate-100 rounded-3xl overflow-hidden shadow-card border border-brand-border flex items-center justify-center">
+              <img src="${esc(m.url)}" alt="${esc(m.title)}" onerror="this.src='https://placehold.co/1200x700/0f7a34/ffffff?text=Masjid+Al-Iman'" class="w-full h-full object-cover" />
+              <div class="absolute bottom-4 left-4 right-4 bg-brand-navyDark/75 backdrop-blur-sm text-white px-4 py-2.5 rounded-2xl text-sm sm:text-base font-bold truncate">
+                ${esc(m.title)}
+              </div>
+            </div>
+          `;
+        }
+      } else {
+        rightPanelHtml = `
+          <div class="h-full w-full rounded-3xl shadow-card border border-brand-border bg-gradient-to-br from-brand-navyDark via-brand-navy to-brand-greenDark text-white p-8 sm:p-10 flex flex-col justify-between relative overflow-hidden">
+            <div class="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-white/5"></div>
+            <div class="absolute -left-10 -bottom-16 w-64 h-64 rounded-full bg-brand-gold/10"></div>
+
+            <div class="relative z-10 flex items-center justify-between gap-4">
+              <span class="px-4 py-1.5 rounded-full bg-white/10 border border-brand-gold/50 text-brand-goldSoft text-xs sm:text-sm font-extrabold uppercase tracking-widest">
+                Ahlan wa Sahlan • Ramadhan 1448 H
+              </span>
+              <span class="text-xs sm:text-sm font-semibold text-emerald-100/90">Kab. Sleman, DIY</span>
+            </div>
+
+            <div class="relative z-10 my-auto py-4">
+              <div class="font-arabic text-3xl sm:text-5xl text-brand-gold mb-4 leading-relaxed">
+                بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+              </div>
+              <h3 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight tracking-tight mb-3">
+                Masjid Al-Iman
+              </h3>
+              <p class="text-base sm:text-lg text-emerald-50/90 max-w-xl leading-relaxed font-medium">
+                Krapyak, Triharjo, Sleman — Mari bersama memakmurkan masjid dengan sholat berjamaah, tadarus Al-Qur’an, dan infaq terbaik di bulan suci Ramadhan.
+              </p>
+            </div>
+
+            <div class="relative z-10 bg-black/25 backdrop-blur-sm border border-white/15 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div class="text-xs font-bold uppercase tracking-widest text-brand-goldSoft mb-1">Menuju Waktu Sholat Berikutnya</div>
+                <div id="slide1NextName" class="text-xl sm:text-2xl font-extrabold text-white">${next.name.toUpperCase()} (${next.time})</div>
+              </div>
+              <div id="slide1Countdown" class="text-3xl sm:text-4xl font-extrabold tabular-nums text-brand-gold tracking-tight">
+                ${formatHMS(next.diffSec)}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
       return `
-        <div class="relative w-full h-full bg-slate-900 rounded-3xl overflow-hidden shadow-card">
-          ${view}
-          <div class="absolute bottom-4 left-4 right-4 bg-black/55 text-white px-4 py-2 rounded-2xl text-base font-bold truncate">${esc(m.title)}</div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 h-full">
+          <div class="lg:col-span-4 bg-white rounded-3xl shadow-card border border-brand-border p-4 sm:p-5 flex flex-col justify-between gap-2 h-full">
+            <div class="flex items-center justify-between pb-2 border-b border-brand-border shrink-0">
+              <h3 class="text-sm sm:text-base font-extrabold text-brand-navyDark uppercase tracking-wide">Waktu Sholat Sleman</h3>
+              <span class="text-[11px] font-bold text-brand-green bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">Kemenag</span>
+            </div>
+            <div class="flex-1 flex flex-col justify-between gap-1.5 min-h-0">
+              ${prayerListHtml}
+            </div>
+          </div>
+          <div class="lg:col-span-8 h-full min-h-0">
+            ${rightPanelHtml}
+          </div>
         </div>
       `;
     }
@@ -444,9 +530,6 @@
       const base = idx >= 0 ? idx : before ? 0 : -1;
       const todayData = base >= 0 ? JADWAL[base] : null;
       const tomorrowData = base >= 0 ? JADWAL[base + 1] : null;
-      const label1 = before ? "Hari Pertama" : "Hari Ini";
-      const label2 = before ? "Hari Kedua" : "Besok";
-
       const todaySpeaker = esc(todayData?.kuliahSubuh || "Belum ada penceramah");
       const tomorrowSpeaker = esc(tomorrowData?.kuliahSubuh || "Belum ada penceramah");
 
@@ -469,11 +552,11 @@
         <div class="h-full w-full grid grid-cols-[150px_1fr_1fr] lg:grid-cols-[200px_1fr_1fr] grid-rows-[auto_22fr_52fr_22fr] gap-3 sm:gap-3.5 overflow-hidden">
           <div></div>
           <div class="bg-[#0f6e2e] text-white rounded-2xl px-5 py-3 shadow-soft flex flex-col justify-center">
-            <div class="text-2xl sm:text-3xl font-extrabold italic leading-none tracking-tight">${label1}</div>
+            <div class="text-2xl sm:text-3xl font-extrabold italic leading-none tracking-tight">Hari Ini</div>
             <div class="text-xs sm:text-sm font-semibold text-emerald-100 mt-1">${todayData ? formatTanggalIndo(todayData.date) : "-"}</div>
           </div>
           <div class="bg-white border border-[#cbd5e1] text-brand-navyDark rounded-2xl px-5 py-3 shadow-soft flex flex-col justify-center">
-            <div class="text-2xl sm:text-3xl font-extrabold italic leading-none tracking-tight">${label2}</div>
+            <div class="text-2xl sm:text-3xl font-extrabold italic leading-none tracking-tight">Besok</div>
             <div class="text-xs sm:text-sm font-semibold text-slate-500 mt-1">${tomorrowData ? formatTanggalIndo(tomorrowData.date) : "-"}</div>
           </div>
 
@@ -687,14 +770,8 @@
           upcomingPage = 0;
         }
       }
-      if (SLIDES[currentSlideIndex].id === "gallery") {
-        if (mediaIndex < appState.media.length - 1) {
-          mediaIndex++;
-          progressStart = Date.now();
-          renderCurrentSlide();
-          return;
-        }
-        mediaIndex = 0;
+      if (SLIDES[currentSlideIndex].id === "prayer_media" && appState.media.length > 1) {
+        mediaIndex = (mediaIndex + 1) % appState.media.length;
       }
       currentSlideIndex = (currentSlideIndex + 1) % SLIDES.length;
       progressStart = Date.now();
