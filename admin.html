@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Admin - Papan Informasi Masjid Al-Iman</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              green: '#0f7a34',
+              greenDark: '#095222',
+              navy: '#0a1e6e',
+              navyDark: '#061245',
+              gold: '#d4af37',
+              surface: '#f4f8f6',
+              border: '#e2ece6'
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <script src="assets/config.js"></script>
+  <script src="assets/api.js"></script>
+</head>
+<body class="font-sans bg-brand-surface text-slate-800 min-h-screen">
+
+  <header class="bg-gradient-to-r from-brand-navyDark via-brand-navy to-brand-green text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div id="headerLogoPreview" class="w-11 h-11 rounded-2xl bg-white p-1.5 flex items-center justify-center shrink-0 overflow-hidden"></div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold leading-tight">Panel Admin — Masjid Al-Iman</h1>
+          <p class="text-xs text-emerald-100">Krapyak, Triharjo, Sleman • Tersimpan ke Google Spreadsheet</p>
+        </div>
+      </div>
+      <a href="index.html" class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs sm:text-sm font-bold transition shrink-0">
+        Buka Display TV &rarr;
+      </a>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <div class="bg-white rounded-2xl border border-brand-border p-4 shadow-sm flex flex-wrap items-center gap-2">
+      <input id="pinInput" type="password" placeholder="PIN Admin" autocomplete="current-password" class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-bold" />
+      <button type="button" onclick="login()" class="px-5 py-2.5 rounded-xl bg-brand-green text-white text-sm font-bold">Masuk</button>
+      <a href="bendahara.html" class="text-sm font-bold text-brand-navy underline">Halaman Bendahara</a>
+      <span id="loginStatus" class="text-sm text-slate-500">Masuk dulu untuk memuat data.</span>
+    </div>
+    <div id="formArea" class="hidden space-y-6">
+    <div class="flex overflow-x-auto gap-2 pb-1">
+      <button onclick="switchTab('identitas')" data-tab="identitas" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-bold bg-brand-green text-white shadow-sm shrink-0">Logo &amp; Tanggal</button>
+      <button onclick="switchTab('infaq')" data-tab="infaq" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-bold bg-white text-slate-600 border border-brand-border hover:bg-slate-50 shrink-0">Infaq Ramadhan</button>
+      <button onclick="switchTab('timer')" data-tab="timer" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-bold bg-white text-slate-600 border border-brand-border hover:bg-slate-50 shrink-0">Timer Iqomah &amp; Sholat</button>
+      <button onclick="switchTab('agenda')" data-tab="agenda" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-bold bg-white text-slate-600 border border-brand-border hover:bg-slate-50 shrink-0">Kegiatan &amp; Ticker</button>
+      <button onclick="switchTab('media')" data-tab="media" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-bold bg-white text-slate-600 border border-brand-border hover:bg-slate-50 shrink-0">Galeri Foto/Video</button>
+    </div>
+
+    <!-- TAB 1: LOGO & TANGGAL -->
+    <section id="tab-identitas" class="tab-panel bg-white rounded-3xl border border-brand-border shadow-sm p-5 sm:p-6 space-y-6">
+      <div>
+        <h2 class="text-lg font-extrabold text-brand-navyDark mb-1">Logo Masjid Al-Iman</h2>
+        <p class="text-xs sm:text-sm text-slate-500">Masukkan URL gambar logo.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+        <div class="md:col-span-4 flex flex-col items-center gap-3 p-5 rounded-2xl bg-brand-surface border border-brand-border">
+          <div id="logoPreviewBox" class="w-32 h-32 rounded-2xl bg-white border border-slate-200 p-3 flex items-center justify-center overflow-hidden shadow-sm"></div>
+          <span id="logoStatusText" class="text-xs font-bold text-slate-500">Menggunakan logo bawaan</span>
+          <button type="button" onclick="resetLogoToDefault()" class="text-xs font-bold text-red-600 hover:text-red-800 underline">Kembalikan ke Logo Default</button>
+        </div>
+
+        <div class="md:col-span-8 space-y-4">
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1.5">URL Gambar Logo (https)</label>
+            <div class="flex gap-2">
+              <input id="logoUrlInput" type="url" placeholder="https://contoh.com/logo-masjid.png"
+                class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-green outline-none text-sm" />
+              <button type="button" onclick="applyLogoUrl()" class="px-4 py-2.5 rounded-xl bg-brand-navy hover:bg-brand-navyDark text-white text-sm font-bold shrink-0">Terapkan</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <hr class="border-brand-border" />
+
+      <div>
+        <label class="block text-sm font-bold text-slate-700 mb-1.5">Tanggal Simulasi (kosongkan agar otomatis hari ini)</label>
+        <input id="admActiveDate" type="date"
+          class="w-full sm:w-72 px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-green outline-none font-semibold" />
+      </div>
+    </section>
+
+    <!-- TAB 2: INFAQ -->
+    <section id="tab-infaq" class="tab-panel hidden bg-white rounded-3xl border border-brand-border shadow-sm p-5 sm:p-6 space-y-5">
+      <div>
+        <h2 class="text-lg font-extrabold text-brand-navyDark">Laporan Infaq Ramadhan</h2>
+        <p class="text-xs sm:text-sm text-slate-500">Perbarui nominal pemasukan hari ini dan saldo akhir kas masjid.</p>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1">Infaq Hari Ini (Rp)</label>
+          <input id="admInfaqToday" type="number" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-green outline-none font-semibold" />
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1">Saldo per Hari Ini (Rp)</label>
+          <input id="admInfaqBalance" type="number" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-green outline-none font-semibold" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-sm font-bold text-slate-700 mb-1">Keterangan Waktu Update</label>
+          <input id="admInfaqUpdated" type="text" readonly placeholder="Contoh: Update terakhir: 7 Feb 2027, 17:30 WIB"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-green outline-none" />
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TIMER -->
+    <section id="tab-timer" class="tab-panel hidden bg-white rounded-3xl border border-brand-border shadow-sm p-5 sm:p-6 space-y-4">
+      <div>
+        <h2 class="text-lg font-extrabold text-brand-navyDark">Timer Iqomah &amp; Estimasi Sholat</h2>
+        <p class="text-xs sm:text-sm text-slate-500">Atur durasi hitung mundur dalam satuan menit.</p>
+      </div>
+      <div id="admTimerGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- TAB 4: AGENDA & TICKER -->
+    <section id="tab-agenda" class="tab-panel hidden bg-white rounded-3xl border border-brand-border shadow-sm p-5 sm:p-6 space-y-5">
+      <div>
+        <h2 class="text-lg font-extrabold text-brand-navyDark">Running Text &amp; Kegiatan Khusus</h2>
+        <p class="text-xs sm:text-sm text-slate-500">Teks berjalan di bagian bawah layar TV dan bagian B pada halaman Agenda.</p>
+      </div>
+      <div>
+        <label class="block text-sm font-bold text-slate-700 mb-1.5">Running Text (Info Masjid)</label>
+        <textarea id="admTickerText" rows="3" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-green outline-none text-sm"></textarea>
+      </div>
+      <div>
+        <label class="block text-sm font-bold text-slate-700 mb-1.5">Kegiatan Khusus (Bagian B)</label>
+        <textarea id="admSpecialEvents" rows="3" placeholder="Belum ada kegiatan khusus." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-green outline-none text-sm"></textarea>
+      </div>
+    </section>
+
+    <!-- TAB 5: MEDIA -->
+    <section id="tab-media" class="tab-panel hidden bg-white rounded-3xl border border-brand-border shadow-sm p-5 sm:p-6 space-y-4">
+      <div>
+        <h2 class="text-lg font-extrabold text-brand-navyDark">Galeri Foto &amp; Video (Tampil di Halaman Utama)</h2>
+        <p class="text-xs sm:text-sm text-slate-500">Jika daftar kosong, layar TV otomatis menampilkan kartu sambutan Masjid Al-Iman.</p>
+      </div>
+      <div id="admMediaList" class="space-y-2"></div>
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-2">
+        <select id="newMediaType" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+          <option value="image">Foto (Image)</option>
+          <option value="video">Video (MP4)</option>
+        </select>
+        <input id="newMediaTitle" type="text" placeholder="Judul / Caption" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        <input id="newMediaUrl" type="url" placeholder="https://..." class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        <button type="button" onclick="addMediaItem()" class="px-4 py-2.5 rounded-xl bg-brand-navy hover:bg-brand-navyDark text-white text-sm font-bold">+ Tambah</button>
+      </div>
+    </section>
+
+    <!-- Action Bar -->
+    <div class="bg-white rounded-2xl border border-brand-border p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+      <button type="button" onclick="reloadData()" class="px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-sm font-bold">
+        Muat Ulang dari Spreadsheet
+      </button>
+      <button type="button" onclick="saveAllChanges()" class="px-7 py-2.5 rounded-xl bg-brand-green hover:bg-brand-greenDark text-white text-sm font-extrabold shadow">
+        Simpan Semua Perubahan
+      </button>
+    </div>
+    </div>
+  </main>
+
+  <div id="toast" class="hidden fixed bottom-6 right-6 z-50 bg-brand-navyDark text-white px-5 py-3 rounded-2xl shadow-xl border border-brand-gold/60 text-sm font-semibold flex items-center gap-2">
+    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+    <span id="toastMsg">Tersimpan!</span>
+  </div>
+
+  <script>
+    const DEFAULT_LOGO_SVG = `
+      <img src="assets/logo.png" alt="Logo Masjid Al-Iman" class="w-full h-full object-contain" />`;
+
+    const PRAYERS = ["Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya"];
+    let state = { logoUrl: "", media: [], timers: {} };
+    let original = { config: {}, media: "[]" };
+    let pin = "";
+    const $ = id => document.getElementById(id);
+
+    async function login() {
+      pin = $("pinInput").value;
+      $("loginStatus").textContent = "Memeriksa…";
+      try {
+        const res = await Api.send(pin, "login");
+        if (res.role !== "admin") throw new Error("Ini PIN bendahara, bukan admin.");
+        await reloadData();
+        $("formArea").classList.remove("hidden");
+        $("loginStatus").textContent = "Terhubung ke Spreadsheet.";
+      } catch (e) {
+        $("loginStatus").textContent = e.message;
+      }
+    }
+
+    async function reloadData() {
+      const data = await Api.load();
+      const c = data.config;
+      original = { config: c, media: JSON.stringify(data.media) };
+      state = { logoUrl: String(c.logoUrl || ""), media: data.media, timers: {} };
+      PRAYERS.forEach(p => state.timers[p] = { iqomah: c[`timer_${p}_iqomah`], sholat: c[`timer_${p}_sholat`] });
+      populateForm();
+    }
+
+    function formValues() {
+      const out = {
+        logoUrl: state.logoUrl,
+        activeDate: $("admActiveDate").value,
+        infaqToday: Number($("admInfaqToday").value) || 0,
+        infaqBalance: Number($("admInfaqBalance").value) || 0,
+        tickerText: $("admTickerText").value.trim(),
+        specialEvents: $("admSpecialEvents").value.trim() || "Belum ada kegiatan khusus."
+      };
+      PRAYERS.forEach(p => {
+        out[`timer_${p}_iqomah`] = Math.max(1, Number($(`admIqomah_${p}`).value) || 7);
+        out[`timer_${p}_sholat`] = Math.max(1, Number($(`admSholat_${p}`).value) || 7);
+      });
+      return out;
+    }
+
+    // Hanya kolom yang diubah di form ini yang dikirim, agar infaq dari bendahara tidak tertimpa.
+    let loadedForm = {};
+    async function saveAllChanges() {
+      const now = formValues();
+      const changed = {};
+      Object.keys(now).forEach(k => { if (now[k] !== loadedForm[k]) changed[k] = now[k]; });
+      try {
+        if (Object.keys(changed).length) await Api.send(pin, "saveConfig", { config: changed });
+        if (JSON.stringify(state.media) !== original.media) await Api.send(pin, "saveMedia", { media: state.media });
+        await reloadData();
+        showToast("Tersimpan ke Spreadsheet.");
+      } catch (e) {
+        showToast("Gagal: " + e.message);
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      document.getElementById("toastMsg").textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add("hidden"), 2800);
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+      document.getElementById(`tab-${name}`).classList.remove("hidden");
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.className = btn.dataset.tab === name
+          ? "tab-btn px-4 py-2.5 rounded-xl text-sm font-bold bg-brand-green text-white shadow-sm shrink-0"
+          : "tab-btn px-4 py-2.5 rounded-xl text-sm font-bold bg-white text-slate-600 border border-brand-border hover:bg-slate-50 shrink-0";
+      });
+    }
+
+    function renderLogoPreview() {
+      const box = document.getElementById("logoPreviewBox");
+      const hdr = document.getElementById("headerLogoPreview");
+      const status = document.getElementById("logoStatusText");
+
+      if (state.logoUrl && state.logoUrl.trim()) {
+        const imgTag = `<img src="${esc(state.logoUrl)}" alt="Logo Masjid Al-Iman" class="w-full h-full object-contain" onerror="this.style.display='none'" />`;
+        box.innerHTML = imgTag;
+        hdr.innerHTML = imgTag;
+        status.textContent = "Logo kustom (URL)";
+      } else {
+        box.innerHTML = DEFAULT_LOGO_SVG;
+        hdr.innerHTML = DEFAULT_LOGO_SVG;
+        status.textContent = "Menggunakan logo bawaan";
+      }
+    }
+
+    function applyLogoUrl() {
+      const url = document.getElementById("logoUrlInput").value.trim();
+      if (!url) return showToast("Masukkan URL gambar logo terlebih dahulu.");
+      state.logoUrl = url;
+      renderLogoPreview();
+      showToast("URL logo diterapkan — klik Simpan Semua Perubahan.");
+    }
+
+    function resetLogoToDefault() {
+      state.logoUrl = "";
+      document.getElementById("logoUrlInput").value = "";
+      renderLogoPreview();
+      showToast("Logo dikembalikan ke bawaan.");
+    }
+
+    function renderTimers() {
+      const prayers = ["Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya"];
+      document.getElementById("admTimerGrid").innerHTML = prayers.map(p => `
+        <div class="bg-brand-surface border border-brand-border rounded-2xl p-4 space-y-2.5">
+          <div class="font-extrabold text-brand-navyDark">${p}</div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500">Iqomah (mnt)</label>
+              <input id="admIqomah_${p}" type="number" min="1" max="30" value="${state.timers[p].iqomah}"
+                class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-bold bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500">Sholat (mnt)</label>
+              <input id="admSholat_${p}" type="number" min="1" max="30" value="${state.timers[p].sholat}"
+                class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-bold bg-white" />
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderMediaList() {
+      const wrap = document.getElementById("admMediaList");
+      if (!state.media.length) {
+        wrap.innerHTML = `<div class="text-sm text-slate-400 italic p-3 rounded-xl bg-slate-50 border border-slate-200">Belum ada media foto/video.</div>`;
+        return;
+      }
+      wrap.innerHTML = state.media.map((m, i) => `
+        <div class="flex items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm">
+          <div class="truncate">
+            <span class="uppercase text-[10px] font-bold bg-brand-navy text-white px-2 py-0.5 rounded mr-1.5">${esc(m.type)}</span>
+            <strong>${esc(m.title)}</strong> — <span class="text-slate-500">${esc(m.url)}</span>
+          </div>
+          <button type="button" onclick="removeMediaItem(${i})" class="text-red-600 hover:text-red-800 text-xs font-bold px-2 py-1 shrink-0">Hapus</button>
+        </div>
+      `).join("");
+    }
+
+    function addMediaItem() {
+      const type = document.getElementById("newMediaType").value;
+      const title = document.getElementById("newMediaTitle").value.trim() || "Dokumentasi Masjid Al-Iman";
+      const url = document.getElementById("newMediaUrl").value.trim();
+      if (!/^https:\/\//i.test(url)) return showToast("URL foto/video harus diawali https://");
+      state.media.push({ type, title, url });
+      document.getElementById("newMediaTitle").value = "";
+      document.getElementById("newMediaUrl").value = "";
+      renderMediaList();
+    }
+
+    function removeMediaItem(idx) {
+      state.media.splice(idx, 1);
+      renderMediaList();
+    }
+
+    function populateForm() {
+      const c = original.config;
+      document.getElementById("admActiveDate").value = c.activeDate || "";
+      document.getElementById("admInfaqToday").value = c.infaqToday ?? "";
+      document.getElementById("admInfaqBalance").value = c.infaqBalance ?? "";
+      document.getElementById("admInfaqUpdated").value = c.infaqUpdated ?? "";
+      document.getElementById("admTickerText").value = c.tickerText ?? "";
+      document.getElementById("admSpecialEvents").value = c.specialEvents ?? "";
+      document.getElementById("logoUrlInput").value = state.logoUrl;
+      renderLogoPreview();
+      renderTimers();
+      renderMediaList();
+      loadedForm = formValues();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Papan Informasi Digital - Masjid Al-Iman Krapyak, Triharjo, Sleman</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              green: '#0f7a34',
+              greenLight: '#10b981',
+              greenDark: '#095222',
+              navy: '#0a1e6e',
+              navyLight: '#1e3a8a',
+              navyDark: '#061245',
+              gold: '#d4af37',
+              goldSoft: '#f6e7b4',
+              surface: '#f4f8f6',
+              border: '#e2ece6'
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            arabic: ['"Amiri"', 'serif']
+          },
+          boxShadow: {
+            card: '0 8px 28px -8px rgba(15, 110, 46, 0.09), 0 2px 8px -2px rgba(10, 30, 110, 0.05)',
+            soft: '0 4px 16px -4px rgba(15, 110, 46, 0.08)'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #f4f8f6;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .slide-enter {
+      animation: fadeSlide 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes marquee {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-100%); }
+    }
+    .ticker-track {
+      display: inline-block;
+      white-space: nowrap;
+      padding-left: 100%;
+      animation: marquee 36s linear infinite;
+    }
+    .ticker-track:hover {
+      animation-play-state: paused;
+    }
+
+    @keyframes softPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
+      50% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+    }
+    .active-prayer {
+      animation: softPulse 2.4s infinite;
+    }
+
+    .canvas-bg {
+      background-color: #f4f8f6;
+      background-image: radial-gradient(rgba(15, 122, 52, 0.07) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb { background: #0f7a34; border-radius: 999px; }
+  </style>
+  <script src="assets/config.js"></script>
+  <script src="assets/api.js"></script>
+</head>
+<body class="font-sans antialiased text-slate-800 selection:bg-emerald-100 selection:text-brand-navyDark">
+
+  <div id="app" class="h-screen w-screen flex flex-col overflow-hidden canvas-bg">
+
+    <!-- HEADER -->
+    <header class="shrink-0 bg-white border-b border-brand-border shadow-soft z-20">
+      <div class="w-full px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="headerLogoContainer" class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-emerald-50/70 p-1.5 border border-brand-border flex items-center justify-center shrink-0 overflow-hidden">
+            <img src="assets/logo.png" alt="Logo Masjid Al-Iman" class="w-full h-full object-contain" />
+          </div>
+          <div class="leading-tight min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg sm:text-xl lg:text-2xl font-extrabold tracking-tight text-brand-navyDark truncate">
+                MASJID AL-IMAN
+              </h1>
+              <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-brand-green border border-emerald-200">
+                Ramadhan 1448 H
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500 font-medium truncate">
+              Krapyak, Triharjo, Sleman, D.I. Yogyakarta
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 sm:gap-4 shrink-0">
+          <div class="text-right leading-tight">
+            <div id="liveClock" class="text-xl sm:text-2xl lg:text-3xl font-extrabold tabular-nums tracking-tight text-brand-navyDark">
+              00:00:00 <span class="text-xs font-bold text-brand-green align-top">WIB</span>
+            </div>
+            <div class="flex items-center justify-end gap-1.5 text-[11px] sm:text-xs font-semibold">
+              <span id="activeDateLabel" class="text-slate-600">Ahad, 7 Februari 2027</span>
+              <span class="text-brand-gold">•</span>
+              <span id="hijriDateLabel" class="text-brand-green">1 Ramadhan 1448 H</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1 pl-2.5 border-l border-brand-border">
+            <button onclick="openDateSimModal()" title="Simulasi Tanggal Aktif"
+              class="w-8 h-8 rounded-xl bg-slate-50 hover:bg-emerald-50 text-slate-600 hover:text-brand-green border border-brand-border flex items-center justify-center transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+              </svg>
+            </button>
+            <button onclick="triggerAdzanSimulation()" title="Simulasi Adzan, Iqomah & Sholat"
+              class="w-8 h-8 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 flex items-center justify-center transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+            </button>
+            <a href="admin.html" title="Panel Admin"
+              class="w-8 h-8 rounded-xl bg-slate-50 hover:bg-blue-50 text-slate-600 hover:text-brand-navy border border-brand-border flex items-center justify-center transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+              </svg>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="w-full h-1 bg-slate-100 overflow-hidden">
+        <div id="slideProgressBar" class="h-full bg-gradient-to-r from-brand-green via-brand-greenLight to-brand-navy transition-all duration-100" style="width: 0%;"></div>
+      </div>
+    </header>
+
+    <!-- MAIN SLIDE AREA -->
+    <main class="flex-1 min-h-0 w-full px-4 sm:px-6 lg:px-8 py-3 flex flex-col overflow-hidden">
+      <div class="shrink-0 flex items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <h2 id="slideTitle" class="text-sm sm:text-base lg:text-lg font-extrabold text-brand-navyDark tracking-tight truncate">
+            JADWAL SHOLAT &amp; GALERI MASJID
+          </h2>
+          <span id="netBadge" class="hidden shrink-0 text-[10px] font-bold bg-red-100 text-red-800 border border-red-200 px-2 py-0.5 rounded-full"></span>
+          <span id="simBadge" class="hidden shrink-0 text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full">
+            Simulasi Tanggal
+          </span>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <div id="slideIndicators" class="hidden sm:flex items-center gap-1.5 mr-2"></div>
+          <button id="pauseBtn" onclick="toggleAutoRotate()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 border border-brand-border text-xs font-bold text-slate-600 shadow-sm transition">
+            Jeda
+          </button>
+          <button onclick="prevSlide()" aria-label="Sebelumnya" class="w-7 h-7 rounded-lg bg-white hover:bg-brand-green hover:text-white border border-brand-border flex items-center justify-center text-xs font-bold shadow-sm transition">
+            &#8592;
+          </button>
+          <button onclick="nextSlide()" aria-label="Berikutnya" class="w-7 h-7 rounded-lg bg-white hover:bg-brand-green hover:text-white border border-brand-border flex items-center justify-center text-xs font-bold shadow-sm transition">
+            &#8594;
+          </button>
+        </div>
+      </div>
+
+      <div id="slideViewport" class="flex-1 min-h-0 overflow-hidden relative"></div>
+    </main>
+
+    <!-- RUNNING TEXT FOOTER -->
+    <footer class="shrink-0 bg-white border-t-2 border-brand-green flex items-center overflow-hidden shadow-[0_-4px_12px_rgba(15,110,46,0.06)] h-11 z-20">
+      <div class="bg-gradient-to-r from-brand-navyDark to-brand-navy text-white h-full px-4 sm:px-5 flex items-center gap-2 font-extrabold text-xs tracking-widest uppercase shrink-0 z-10">
+        <span class="w-2 h-2 rounded-full bg-brand-gold animate-pulse"></span>
+        <span>INFO MASJID</span>
+      </div>
+      <div class="flex-1 overflow-hidden flex items-center h-full bg-white">
+        <div id="tickerText" class="ticker-track text-sm sm:text-base font-semibold text-brand-navyDark">
+          Selamat datang di Masjid Al-Iman, Krapyak, Triharjo, Sleman • Mari semarakkan Ramadhan 1448 H dengan Sholat Berjamaah, Tadarus Al-Qur'an, dan Infaq Terbaik • Mohon lurus dan rapatkan shaf serta nonaktifkan nada dering ponsel selama berada di dalam masjid.
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- OVERLAY: ADZAN -> IQOMAH -> SHOLAT -->
+  <div id="prayerOverlay" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-center p-6 text-white transition-all duration-700">
+    <div id="overlayCard" class="w-full max-w-3xl rounded-3xl p-8 sm:p-12 text-center shadow-2xl border-2 border-brand-gold/70 bg-gradient-to-br from-brand-navyDark via-brand-navy to-brand-greenDark">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-brand-gold/50 text-brand-goldSoft text-xs sm:text-sm font-bold tracking-widest uppercase mb-6">
+        Masjid Al-Iman • Krapyak, Triharjo, Sleman
+      </div>
+      <div id="overlayPhaseTitle" class="text-2xl sm:text-4xl font-extrabold tracking-wide text-white mb-2">
+        TELAH MASUK WAKTU SHOLAT MAGHRIB
+      </div>
+      <div id="overlaySubtitle" class="text-base sm:text-xl text-emerald-100/90 font-medium mb-8">
+        Mari segera mengambil air wudhu dan menuju ke masjid
+      </div>
+      <div class="inline-flex flex-col items-center justify-center bg-black/25 border border-white/15 rounded-3xl px-10 py-6 mb-8 backdrop-blur-sm">
+        <span id="overlayTimerLabel" class="text-xs uppercase tracking-widest text-brand-goldSoft font-bold mb-1">Sisa Waktu</span>
+        <div id="overlayTimerValue" class="text-6xl sm:text-8xl font-extrabold tabular-nums text-brand-gold tracking-tight">00:15</div>
+      </div>
+      <div class="w-full bg-white/15 rounded-full h-3 overflow-hidden mb-8">
+        <div id="overlayProgressBar" class="bg-brand-gold h-full transition-all duration-1000" style="width: 100%"></div>
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <button onclick="skipOverlayPhase()" class="px-5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-sm font-semibold border border-white/20 transition">
+          Lewati Fase Ini
+        </button>
+        <button onclick="closePrayerOverlay()" class="px-5 py-2.5 rounded-xl bg-red-600/85 hover:bg-red-600 text-white text-sm font-semibold transition">
+          Tutup Simulasi
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SIMULASI TANGGAL AKTIF -->
+  <div id="dateSimModal" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-brand-border">
+      <div class="bg-gradient-to-r from-brand-navy to-brand-green p-5 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-extrabold">Simulasi Tanggal Aktif</h3>
+          <p class="text-xs text-emerald-100">Uji filter otomatis jadwal Ramadhan 2027</p>
+        </div>
+        <button onclick="closeDateSimModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center font-bold">&times;</button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">Pilih Tanggal (7 Feb – 8 Mar 2027)</label>
+          <input id="simDateInput" type="date"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-green outline-none font-semibold" />
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="setQuickSimDate('2027-02-07')" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-brand-green text-xs font-bold border border-emerald-200">1 Ram (7 Feb)</button>
+          <button onclick="setQuickSimDate('2027-02-15')" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-brand-green text-xs font-bold border border-emerald-200">9 Ram (15 Feb)</button>
+          <button onclick="setQuickSimDate('2027-02-24')" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-brand-green text-xs font-bold border border-emerald-200">18 Ram (24 Feb)</button>
+          <button onclick="setQuickSimDate('2027-03-06')" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-brand-green text-xs font-bold border border-emerald-200">28 Ram (6 Mar)</button>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button onclick="closeDateSimModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm">Batal</button>
+          <button onclick="applySimDate()" class="px-5 py-2 rounded-xl bg-brand-green hover:bg-brand-greenDark text-white font-bold text-sm shadow">Terapkan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-14 right-6 z-50 bg-brand-navyDark text-white px-5 py-3 rounded-2xl shadow-xl border border-brand-gold/60 text-sm font-semibold flex items-center gap-2">
+    <span class="w-2.5 h-2.5 rounded-full bg-brand-greenLight"></span>
+    <span id="toastMsg">Tersimpan!</span>
+  </div>
+
+  <script>
+    const DEFAULT_TIMERS = {
+      Subuh: { iqomah: 10, sholat: 8 }, Dzuhur: { iqomah: 7, sholat: 7 }, Ashar: { iqomah: 7, sholat: 7 },
+      Maghrib: { iqomah: 5, sholat: 6 }, Isya: { iqomah: 7, sholat: 10 }
+    };
+    const FALLBACK_PRAYER_TIMES = {
+      Imsak: "04:15", Subuh: "04:25", Terbit: "05:40",
+      Dzuhur: "11:57", Ashar: "15:08", Maghrib: "18:05", Isya: "19:16"
+    };
+
+    let JADWAL = [], KEGIATAN_HARIAN = [], ALL_PANITIA = [];
+    let simDate = "";      // simulasi lokal di layar ini saja
+    let serverDate = "";   // activeDate dari Sheet (uji coba)
+    let appState = {
+      logoUrl: "", activeDate: todayWIB(), infaqToday: 0, infaqDate: "", infaqBalance: 0, infaqUpdated: "",
+      tickerText: "Memuat data…", specialEvents: "Belum ada kegiatan khusus.", media: [], timers: DEFAULT_TIMERS, kotaId: ""
+    };
+    let prayerTimes = { ...FALLBACK_PRAYER_TIMES };
+    let prayerKey = "";
+    const triggered = new Set();
+
+    const SLIDE_INTERVAL_MS = 10000;
+    let currentSlideIndex = 0;
+    let upcomingPage = 0;
+    let mediaIndex = 0;
+    let isPaused = false;
+    let progressStart = Date.now();
+    let overlayTimerId = null;
+    let overlayState = { active: false, prayerName: "MAGHRIB", phase: 1, remaining: 15, total: 15 };
+
+    function applyData(d) {
+      const c = d.config || {};
+      JADWAL = d.jadwal || [];
+      KEGIATAN_HARIAN = d.agenda || [];
+      ALL_PANITIA = d.panitia || [];
+      serverDate = c.activeDate || "";
+      const timers = {};
+      Object.keys(DEFAULT_TIMERS).forEach(p => {
+        timers[p] = {
+          iqomah: Number(c[`timer_${p}_iqomah`]) || DEFAULT_TIMERS[p].iqomah,
+          sholat: Number(c[`timer_${p}_sholat`]) || DEFAULT_TIMERS[p].sholat
+        };
+      });
+      Object.assign(appState, {
+        logoUrl: String(c.logoUrl || ""), infaqToday: c.infaqToday, infaqDate: c.infaqDate, infaqBalance: c.infaqBalance,
+        infaqUpdated: c.infaqUpdated || "", tickerText: c.tickerText || "", specialEvents: c.specialEvents || "Belum ada kegiatan khusus.",
+        media: d.media || [], kotaId: String(c.kotaId || ""), timers
+      });
+    }
+
+    let lastSnapshot = "";
+    async function refreshData() {
+      const badge = document.getElementById("netBadge");
+      let data;
+      try {
+        data = await Api.load();
+        badge.classList.add("hidden");
+      } catch (e) {
+        data = Api.cached();
+        badge.textContent = data ? "Offline: data tersimpan" : e.message;
+        badge.classList.remove("hidden");
+      }
+      if (!data) return;
+      const snap = JSON.stringify(data);
+      if (snap === lastSnapshot) return;
+      lastSnapshot = snap;
+      applyData(data);
+      applyHeaderLogo();
+      const ticker = document.getElementById("tickerText");
+      if (ticker.textContent !== appState.tickerText) ticker.textContent = appState.tickerText;
+      updateClock();
+      renderCurrentSlide();
+    }
+
+    const DEFAULT_HEADER_LOGO_SVG = `
+      <img src="assets/logo.png" alt="Logo Masjid Al-Iman" class="w-full h-full object-contain" />`;
+
+    function applyHeaderLogo() {
+      const container = document.getElementById("headerLogoContainer");
+      if (!container) return;
+      if (appState.logoUrl && appState.logoUrl.trim()) {
+        container.innerHTML = `<img src="${esc(appState.logoUrl)}" alt="Logo Masjid Al-Iman" class="w-full h-full object-contain" onerror="this.parentElement.innerHTML = DEFAULT_HEADER_LOGO_SVG" />`;
+      } else {
+        container.innerHTML = DEFAULT_HEADER_LOGO_SVG;
+      }
+    }
+
+    function formatRupiah(num) {
+      return "Rp " + Number(num || 0).toLocaleString("id-ID");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      document.getElementById("toastMsg").textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add("hidden"), 2800);
+    }
+
+    const HARI_ID = ["Ahad", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+    const BULAN_ID = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+    const BULAN_PENDEK = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+    function formatTanggalIndo(dateStr) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      return `${HARI_ID[dt.getDay()]}, ${d} ${BULAN_ID[m - 1]} ${y}`;
+    }
+
+    function formatTanggalPendek(dateStr) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      return `${d} ${BULAN_PENDEK[m - 1]} ${y}`;
+    }
+
+    function getDayIndex(dateStr) {
+      return JADWAL.findIndex(item => item.date === dateStr);
+    }
+
+    function getHijriLabel(dateStr) {
+      const idx = getDayIndex(dateStr);
+      if (idx >= 0) return `${idx + 1} Ramadhan 1448 H`;
+      return "";
+    }
+
+    function formatHMS(totalSec) {
+      const s = Math.max(0, Math.floor(totalSec));
+      const hh = String(Math.floor(s / 3600)).padStart(2, "0");
+      const mm = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+      const ss = String(s % 60).padStart(2, "0");
+      return `${hh}:${mm}:${ss}`;
+    }
+
+    function formatMS(totalSec) {
+      const s = Math.max(0, Math.floor(totalSec));
+      const mm = String(Math.floor(s / 60)).padStart(2, "0");
+      const ss = String(s % 60).padStart(2, "0");
+      return `${mm}:${ss}`;
+    }
+
+    function getNextPrayerInfo(now) {
+      const order = ["Imsak", "Subuh", "Terbit", "Dzuhur", "Ashar", "Maghrib", "Isya"];
+      const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+      for (const name of order) {
+        const [h, m] = (prayerTimes[name] || "00:00").split(":").map(Number);
+        const pSec = h * 3600 + m * 60;
+        if (pSec > nowSec) {
+          return { name, time: prayerTimes[name], diffSec: pSec - nowSec };
+        }
+      }
+      const [ih, im] = (prayerTimes.Imsak || "04:15").split(":").map(Number);
+      const tomorrowImsakSec = (24 * 3600 - nowSec) + (ih * 3600 + im * 60);
+      return { name: "Imsak", time: prayerTimes.Imsak, diffSec: tomorrowImsakSec };
+    }
+
+    function updateClock() {
+      const now = new Date();
+      appState.activeDate = simDate || serverDate || todayWIB();
+      ensurePrayerTimes();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      const ss = String(now.getSeconds()).padStart(2, "0");
+      const clockEl = document.getElementById("liveClock");
+      if (clockEl) {
+        clockEl.innerHTML = `${hh}:${mm}:${ss} <span class="text-xs font-bold text-brand-green align-top">WIB</span>`;
+      }
+      const activeDateEl = document.getElementById("activeDateLabel");
+      if (activeDateEl) activeDateEl.textContent = formatTanggalIndo(appState.activeDate);
+      const hijriEl = document.getElementById("hijriDateLabel");
+      if (hijriEl) hijriEl.textContent = getHijriLabel(appState.activeDate);
+
+      const simBadge = document.getElementById("simBadge");
+      if (simBadge) {
+        simBadge.classList.toggle("hidden", appState.activeDate === todayWIB());
+      }
+
+      const next = getNextPrayerInfo(now);
+      const cdEl = document.getElementById("slide1Countdown");
+      const nameEl = document.getElementById("slide1NextName");
+      if (cdEl) cdEl.textContent = formatHMS(next.diffSec);
+      if (nameEl) nameEl.textContent = `${next.name.toUpperCase()} (${next.time})`;
+
+      checkAutoAdzanTrigger(now);
+    }
+
+    // ID kota dicari lewat API, jadi tidak perlu ditebak. Bisa dipaksa lewat CONFIG "kotaId".
+    async function getKotaId() {
+      if (appState.kotaId) return appState.kotaId;
+      const res = await fetch("https://api.myquran.com/v2/sholat/kota/cari/sleman");
+      const json = await res.json();
+      const hit = (json.data || []).find(k => /sleman/i.test(k.lokasi));
+      if (!hit) throw new Error("Kota tidak ditemukan");
+      return hit.id;
+    }
+
+    let prayerRetryAt = 0;
+    async function ensurePrayerTimes() {
+      const dateStr = appState.activeDate;
+      const key = `sholat_v2_${appState.kotaId || "sleman"}_${dateStr}`;
+      if (key === prayerKey || Date.now() < prayerRetryAt) return;
+      prayerRetryAt = Date.now() + 5000;
+      const badge = document.getElementById("netBadge");
+      try {
+        let times = JSON.parse(localStorage.getItem(key) || "null");
+        if (!times) {
+          const [y, m, d] = dateStr.split("-");
+          const res = await fetch(`https://api.myquran.com/v2/sholat/jadwal/${await getKotaId()}/${y}/${m}/${d}`);
+          const j = (await res.json())?.data?.jadwal;
+          if (!j) throw new Error("API error");
+          times = { Imsak: j.imsak, Subuh: j.subuh, Terbit: j.terbit, Dzuhur: j.dzuhur, Ashar: j.ashar, Maghrib: j.maghrib, Isya: j.isya };
+          localStorage.setItem(key, JSON.stringify(times));
+        }
+        prayerTimes = times;
+        prayerKey = key;
+        renderCurrentSlide();
+      } catch (e) {
+        prayerRetryAt = Date.now() + 60000;
+        badge.textContent = "Jadwal sholat: perkiraan (API gagal)";
+        badge.classList.remove("hidden");
+      }
+    }
+
+    // Jendela 30 detik supaya adzan tidak terlewat bila timer TV melambat.
+    function checkAutoAdzanTrigger(now) {
+      if (overlayState.active || !prayerKey || appState.activeDate !== todayWIB()) return;
+      const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+      ["Subuh","Dzuhur","Ashar","Maghrib","Isya"].forEach(name => {
+        const [h, m] = prayerTimes[name].split(":").map(Number);
+        const diff = nowSec - (h * 3600 + m * 60);
+        const id = `${appState.activeDate}-${name}`;
+        if (diff >= 0 && diff < 30 && !triggered.has(id)) {
+          triggered.add(id);
+          startPrayerOverlay(name);
+        }
+      });
+    }
+
+    const SLIDES = [
+      { id: "prayer_media",   title: "JADWAL SHOLAT & GALERI MASJID" },
+      { id: "today_tomorrow", title: "HARI INI & BESOK (KULIAH SUBUH, TAKJIL & TADARUS)" },
+      { id: "upcoming",       title: "JADWAL TAKJIL & TADARUS MENDATANG" },
+      { id: "infaq",          title: "LAPORAN INFAQ RAMADHAN" },
+      { id: "agenda",         title: "AGENDA KEGIATAN RAMADHAN" },
+      { id: "panitia",        title: "SUSUNAN KEPANITIAAN" }
+    ];
+
+    function renderIndicators() {
+      document.getElementById("slideIndicators").innerHTML = SLIDES.map((s, i) => `
+        <button onclick="goToSlide(${i})" title="${s.title}"
+          class="h-2 rounded-full transition-all ${i === currentSlideIndex ? 'w-6 bg-brand-green' : 'w-2 bg-slate-300 hover:bg-slate-400'}">
+        </button>
+      `).join("");
+    }
+
+    function renderCurrentSlide() {
+      const active = SLIDES[currentSlideIndex];
+      document.getElementById("slideTitle").textContent = active.title;
+      renderIndicators();
+
+      const vp = document.getElementById("slideViewport");
+      let content = "";
+      switch (active.id) {
+        case "prayer_media":   content = buildSlide1PrayerAndMedia(); break;
+        case "today_tomorrow": content = buildSlide2TodayTomorrow(); break;
+        case "upcoming":       content = buildSlide3Upcoming(); break;
+        case "infaq":          content = buildSlide4Infaq(); break;
+        case "agenda":         content = buildSlide5Agenda(); break;
+        case "panitia":        content = buildSlide6Panitia(); break;
+      }
+      vp.innerHTML = `<div class="slide-enter h-full w-full">${content}</div>`;
+    }
+
+    function buildSlide1PrayerAndMedia() {
+      const now = new Date();
+      const next = getNextPrayerInfo(now);
+      const order = ["Imsak", "Subuh", "Terbit", "Dzuhur", "Ashar", "Maghrib", "Isya"];
+
+      const prayerListHtml = order.map(name => {
+        const isActive = next.name === name;
+        return `
+          <div class="flex items-center justify-between px-4 py-2 sm:py-2.5 rounded-2xl border transition ${
+            isActive
+              ? 'bg-gradient-to-r from-brand-green to-brand-greenLight text-white border-brand-green active-prayer shadow-md'
+              : 'bg-slate-50/90 text-slate-800 border-brand-border'
+          }">
+            <span class="text-sm sm:text-base font-bold uppercase tracking-wide ${isActive ? 'text-white' : 'text-slate-600'}">${name}</span>
+            <span class="text-xl sm:text-2xl font-extrabold tabular-nums ${isActive ? 'text-white' : 'text-brand-navyDark'}">${prayerTimes[name]}</span>
+          </div>
+        `;
+      }).join("");
+
+      let rightPanelHtml = "";
+      if (Array.isArray(appState.media) && appState.media.length > 0) {
+        const m = appState.media[mediaIndex % appState.media.length];
+        if (m.type === "video") {
+          rightPanelHtml = `
+            <div class="relative w-full h-full bg-slate-900 rounded-3xl overflow-hidden shadow-card flex items-center justify-center">
+              <video src="${esc(m.url)}" autoplay muted loop playsinline class="w-full h-full object-contain"></video>
+              <div class="absolute bottom-4 left-4 right-4 bg-black/55 backdrop-blur-sm text-white px-4 py-2 rounded-2xl text-sm font-bold truncate">
+                ${esc(m.title)}
+              </div>
+            </div>
+          `;
+        } else {
+          rightPanelHtml = `
+            <div class="relative w-full h-full bg-slate-100 rounded-3xl overflow-hidden shadow-card border border-brand-border flex items-center justify-center">
+              <img src="${esc(m.url)}" alt="${esc(m.title)}" onerror="this.src='https://placehold.co/1200x700/0f7a34/ffffff?text=Masjid+Al-Iman'" class="w-full h-full object-cover" />
+              <div class="absolute bottom-4 left-4 right-4 bg-brand-navyDark/75 backdrop-blur-sm text-white px-4 py-2.5 rounded-2xl text-sm sm:text-base font-bold truncate">
+                ${esc(m.title)}
+              </div>
+            </div>
+          `;
+        }
+      } else {
+        rightPanelHtml = `
+          <div class="h-full w-full rounded-3xl shadow-card border border-brand-border bg-gradient-to-br from-brand-navyDark via-brand-navy to-brand-greenDark text-white p-8 sm:p-10 flex flex-col justify-between relative overflow-hidden">
+            <div class="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-white/5"></div>
+            <div class="absolute -left-10 -bottom-16 w-64 h-64 rounded-full bg-brand-gold/10"></div>
+
+            <div class="relative z-10 flex items-center justify-between gap-4">
+              <span class="px-4 py-1.5 rounded-full bg-white/10 border border-brand-gold/50 text-brand-goldSoft text-xs sm:text-sm font-extrabold uppercase tracking-widest">
+                Ahlan wa Sahlan • Ramadhan 1448 H
+              </span>
+              <span class="text-xs sm:text-sm font-semibold text-emerald-100/90">Kab. Sleman, DIY</span>
+            </div>
+
+            <div class="relative z-10 my-auto py-4">
+              <div class="font-arabic text-3xl sm:text-5xl text-brand-gold mb-4 leading-relaxed">
+                بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+              </div>
+              <h3 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight tracking-tight mb-3">
+                Masjid Al-Iman
+              </h3>
+              <p class="text-base sm:text-lg text-emerald-50/90 max-w-xl leading-relaxed font-medium">
+                Krapyak, Triharjo, Sleman — Mari bersama memakmurkan masjid dengan sholat berjamaah, tadarus Al-Qur’an, dan infaq terbaik di bulan suci Ramadhan.
+              </p>
+            </div>
+
+            <div class="relative z-10 bg-black/25 backdrop-blur-sm border border-white/15 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div class="text-xs font-bold uppercase tracking-widest text-brand-goldSoft mb-1">Menuju Waktu Sholat Berikutnya</div>
+                <div id="slide1NextName" class="text-xl sm:text-2xl font-extrabold text-white">${next.name.toUpperCase()} (${next.time})</div>
+              </div>
+              <div id="slide1Countdown" class="text-3xl sm:text-4xl font-extrabold tabular-nums text-brand-gold tracking-tight">
+                ${formatHMS(next.diffSec)}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 h-full">
+          <div class="lg:col-span-4 bg-white rounded-3xl shadow-card border border-brand-border p-4 sm:p-5 flex flex-col justify-between gap-2 h-full">
+            <div class="flex items-center justify-between pb-2 border-b border-brand-border shrink-0">
+              <h3 class="text-sm sm:text-base font-extrabold text-brand-navyDark uppercase tracking-wide">Waktu Sholat Sleman</h3>
+              <span class="text-[11px] font-bold text-brand-green bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">Kemenag</span>
+            </div>
+            <div class="flex-1 flex flex-col justify-between gap-1.5 min-h-0">
+              ${prayerListHtml}
+            </div>
+          </div>
+          <div class="lg:col-span-8 h-full min-h-0">
+            ${rightPanelHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function buildSlide2TodayTomorrow() {
+      const idx = getDayIndex(appState.activeDate);
+      const before = idx < 0 && JADWAL.length && appState.activeDate < JADWAL[0].date;
+      const base = idx >= 0 ? idx : before ? 0 : -1;
+      const todayData = base >= 0 ? JADWAL[base] : null;
+      const tomorrowData = base >= 0 ? JADWAL[base + 1] : null;
+      const label1 = before ? "Hari Pertama" : "Hari Ini";
+      const label2 = before ? "Hari Kedua" : "Besok";
+
+      const todaySpeaker = esc(todayData?.kuliahSubuh || "Belum ada penceramah");
+      const tomorrowSpeaker = esc(tomorrowData?.kuliahSubuh || "Belum ada penceramah");
+
+      const renderTakjilList = (data) => {
+        if (!data || !data.takjil || data.takjil.length === 0) {
+          return `<span class="text-slate-400 italic font-semibold text-base">Belum ada pemberi</span>`;
+        }
+        return `
+          <div class="flex flex-col justify-center gap-1 sm:gap-1.5">
+            ${data.takjil.map(n => `
+              <div class="text-lg sm:text-2xl lg:text-[26px] font-extrabold text-[#0f172a] leading-snug">
+                ${esc(n)}
+              </div>
+            `).join("")}
+          </div>
+        `;
+      };
+
+      return `
+        <div class="h-full w-full grid grid-cols-[150px_1fr_1fr] lg:grid-cols-[200px_1fr_1fr] grid-rows-[auto_22fr_52fr_22fr] gap-3 sm:gap-3.5 overflow-hidden">
+          <div></div>
+          <div class="bg-[#0f6e2e] text-white rounded-2xl px-5 py-3 shadow-soft flex flex-col justify-center">
+            <div class="text-2xl sm:text-3xl font-extrabold italic leading-none tracking-tight">${label1}</div>
+            <div class="text-xs sm:text-sm font-semibold text-emerald-100 mt-1">${todayData ? formatTanggalIndo(todayData.date) : "-"}</div>
+          </div>
+          <div class="bg-white border border-[#cbd5e1] text-brand-navyDark rounded-2xl px-5 py-3 shadow-soft flex flex-col justify-center">
+            <div class="text-2xl sm:text-3xl font-extrabold italic leading-none tracking-tight">${label2}</div>
+            <div class="text-xs sm:text-sm font-semibold text-slate-500 mt-1">${tomorrowData ? formatTanggalIndo(tomorrowData.date) : "-"}</div>
+          </div>
+
+          <div class="bg-[#ecfdf5] border border-emerald-200 text-[#065f46] rounded-2xl flex items-center justify-center text-center px-3 font-extrabold text-base sm:text-lg lg:text-xl leading-tight shadow-sm">
+            Kuliah<br/>Subuh
+          </div>
+          <div class="bg-white border border-brand-border rounded-2xl px-5 sm:px-6 flex items-center shadow-soft min-h-0 overflow-hidden">
+            <div class="text-lg sm:text-2xl lg:text-[26px] font-extrabold text-[#0f172a] leading-snug truncate">${todaySpeaker}</div>
+          </div>
+          <div class="bg-white border border-brand-border rounded-2xl px-5 sm:px-6 flex items-center shadow-soft min-h-0 overflow-hidden">
+            <div class="text-lg sm:text-2xl lg:text-[26px] font-extrabold text-[#0f172a] leading-snug truncate">${tomorrowSpeaker}</div>
+          </div>
+
+          <div class="bg-[#fff7ed] border border-orange-200 text-[#9a3412] rounded-2xl flex items-center justify-center text-center px-3 font-extrabold text-base sm:text-lg lg:text-xl leading-tight shadow-sm">
+            Snack<br/>Takjilan
+          </div>
+          <div class="bg-white border border-brand-border rounded-2xl px-5 sm:px-6 py-4 flex items-center shadow-soft min-h-0 overflow-hidden">
+            ${renderTakjilList(todayData)}
+          </div>
+          <div class="bg-white border border-brand-border rounded-2xl px-5 sm:px-6 py-4 flex items-center shadow-soft min-h-0 overflow-hidden">
+            ${renderTakjilList(tomorrowData)}
+          </div>
+
+          <div class="bg-[#eff6ff] border border-blue-200 text-[#1e3a8a] rounded-2xl flex items-center justify-center text-center px-3 font-extrabold text-base sm:text-lg lg:text-xl leading-tight shadow-sm">
+            Snack<br/>Tadarus
+          </div>
+          <div class="bg-white border border-brand-border rounded-2xl px-5 sm:px-6 flex items-center shadow-soft min-h-0 overflow-hidden">
+            <div class="text-lg sm:text-2xl lg:text-[26px] font-extrabold text-[#0f172a] leading-snug truncate">${esc(todayData?.tadarus || "Belum ada pemberi")}</div>
+          </div>
+          <div class="bg-white border border-brand-border rounded-2xl px-5 sm:px-6 flex items-center shadow-soft min-h-0 overflow-hidden">
+            <div class="text-lg sm:text-2xl lg:text-[26px] font-extrabold text-[#0f172a] leading-snug truncate">${esc(tomorrowData?.tadarus || "Belum ada pemberi")}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildSlide3Upcoming() {
+      const upcoming = JADWAL.filter(item => item.date >= appState.activeDate);
+      const perPage = 6;
+      const totalPages = Math.max(1, Math.ceil(upcoming.length / perPage));
+      if (upcomingPage >= totalPages) upcomingPage = 0;
+
+      const slice = upcoming.slice(upcomingPage * perPage, upcomingPage * perPage + perPage);
+
+      return `
+        <div class="bg-white rounded-3xl shadow-card border border-brand-border p-5 flex flex-col justify-between h-full">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-2 border-b border-brand-border shrink-0">
+            <div class="text-sm font-bold text-slate-600">
+              Menampilkan <span class="text-brand-green font-extrabold">${upcoming.length} hari tersisa</span> — tanggal yang sudah lewat otomatis disembunyikan.
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="changeUpcomingPage(-1)" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">&larr;</button>
+              <span class="text-xs font-extrabold text-brand-navy">Halaman ${upcomingPage + 1} / ${totalPages}</span>
+              <button onclick="changeUpcomingPage(1)" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">&rarr;</button>
+            </div>
+          </div>
+
+          <div class="flex-1 overflow-hidden">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-brand-navy text-white text-xs sm:text-sm uppercase tracking-wider">
+                  <th class="py-3 px-4 rounded-tl-xl">Tanggal</th>
+                  <th class="py-3 px-3">Hari</th>
+                  <th class="py-3 px-3">Pemberi Snack Takjilan</th>
+                  <th class="py-3 px-4 rounded-tr-xl">Pemberi Snack Tadarus</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-brand-border text-sm sm:text-base">
+                ${slice.map((row, idx) => {
+                  const isToday = row.date === appState.activeDate;
+                  return `
+                    <tr class="${isToday ? 'bg-emerald-50' : idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/60'}">
+                      <td class="py-3 px-4 whitespace-nowrap font-extrabold text-brand-navyDark">
+                        ${formatTanggalPendek(row.date)}
+                        ${isToday ? '<span class="ml-1.5 px-2 py-0.5 text-[10px] rounded-full bg-brand-green text-white uppercase">Hari Ini</span>' : ''}
+                      </td>
+                      <td class="py-3 px-3 whitespace-nowrap font-bold text-slate-600">${esc(row.hari)}</td>
+                      <td class="py-3 px-3">
+                        <div class="flex flex-wrap gap-1.5">
+                          ${row.takjil.map(t => `<span class="bg-emerald-100/80 text-brand-greenDark px-2.5 py-0.5 rounded-lg text-xs sm:text-sm font-bold">${esc(t)}</span>`).join("")}
+                        </div>
+                      </td>
+                      <td class="py-3 px-4 font-extrabold text-brand-navy">${esc(row.tadarus)}</td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function changeUpcomingPage(delta) {
+      const upcoming = JADWAL.filter(item => item.date >= appState.activeDate);
+      const totalPages = Math.max(1, Math.ceil(upcoming.length / 6));
+      upcomingPage = (upcomingPage + delta + totalPages) % totalPages;
+      renderCurrentSlide();
+    }
+
+    function buildSlide4Infaq() {
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 h-full items-stretch">
+          <div class="bg-white rounded-3xl shadow-card border-2 border-brand-green/30 p-8 sm:p-10 flex flex-col justify-center items-center text-center">
+            <span class="px-4 py-1 rounded-full bg-emerald-50 text-brand-green border border-emerald-200 text-xs sm:text-sm font-extrabold uppercase tracking-widest mb-4">
+              Pemasukan Hari Ini
+            </span>
+            <div class="text-slate-500 font-bold text-base sm:text-lg mb-2">${appState.infaqDate ? (appState.infaqDate === todayWIB() ? "Infaq Hari Ini, " : "Infaq Terakhir, ") + formatTanggalIndo(appState.infaqDate) : "Infaq Hari Ini"}</div>
+            <div class="text-5xl sm:text-6xl lg:text-7xl font-extrabold text-brand-green tabular-nums tracking-tight">
+              ${formatRupiah(appState.infaqToday)}
+            </div>
+            <p class="mt-6 text-sm sm:text-base text-slate-600 max-w-md">
+              Jazakumullahu khairan katsiran atas infaq dan sedekah terbaik yang telah dititipkan oleh jamaah Masjid Al-Iman.
+            </p>
+          </div>
+
+          <div class="bg-gradient-to-br from-brand-navyDark via-brand-navy to-brand-navyLight text-white rounded-3xl shadow-card p-8 sm:p-10 flex flex-col justify-center items-center text-center border-2 border-brand-gold/50">
+            <span class="px-4 py-1 rounded-full bg-white/10 text-brand-goldSoft border border-brand-gold/40 text-xs sm:text-sm font-extrabold uppercase tracking-widest mb-4">
+              Posisi Kas Terkini
+            </span>
+            <div class="text-blue-100 font-bold text-base sm:text-lg mb-2">Saldo Infaq per Hari Ini</div>
+            <div class="text-5xl sm:text-6xl lg:text-7xl font-extrabold text-brand-gold tabular-nums tracking-tight">
+              ${formatRupiah(appState.infaqBalance)}
+            </div>
+            <div class="mt-6 px-4 py-1.5 rounded-full bg-white/10 text-xs sm:text-sm font-semibold text-blue-50">
+              ${esc(appState.infaqUpdated)}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildSlide5Agenda() {
+      return `
+        <div class="flex flex-col gap-4 h-full">
+          <div class="flex-1 bg-white rounded-3xl shadow-card border border-brand-border p-5 sm:p-6 flex flex-col min-h-0">
+            <div class="flex items-center justify-between mb-4 pb-2 border-b border-brand-border shrink-0">
+              <h3 class="text-base sm:text-lg font-extrabold text-brand-navyDark uppercase tracking-wide">
+                A. Kegiatan Setiap Hari
+              </h3>
+              <span class="text-xs font-bold text-brand-green bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
+                ${KEGIATAN_HARIAN.length} Agenda Rutin
+              </span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 flex-1 content-between">
+              ${KEGIATAN_HARIAN.map(k => `
+                <div class="flex items-start gap-3.5 bg-slate-50/90 border border-brand-border rounded-2xl p-3.5">
+                  <div class="w-9 h-9 rounded-xl bg-brand-green text-white font-extrabold text-sm flex items-center justify-center shrink-0 shadow-sm">
+                    ${esc(k.no)}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-base sm:text-lg font-extrabold text-brand-navyDark leading-snug">${esc(k.nama)}</div>
+                    <div class="text-xs sm:text-sm text-slate-600 font-medium mt-0.5">${esc(k.jadwal)}</div>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="shrink-0 bg-gradient-to-r from-amber-50 via-white to-amber-50 border border-amber-200 rounded-2xl px-6 py-3.5 flex items-center justify-between gap-4 shadow-soft">
+            <div class="flex items-center gap-3">
+              <span class="px-3 py-1 rounded-lg bg-brand-gold text-brand-navyDark text-xs font-extrabold uppercase tracking-wider">B. Kegiatan Khusus</span>
+              <span class="text-sm sm:text-base font-bold text-slate-800">${esc(appState.specialEvents)}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildSlide6Panitia() {
+      const col1 = ALL_PANITIA.slice(0, 4);
+      const col2 = ALL_PANITIA.slice(4, 8);
+      const col3 = ALL_PANITIA.slice(8);
+
+      const renderCol = (items, showDivider) => `
+        <div class="flex flex-col justify-between h-full ${showDivider ? 'lg:border-l lg:border-slate-200 lg:pl-8' : ''}">
+          ${items.map(div => `
+            <div class="py-1.5">
+              <div class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-brand-green mb-0.5">
+                ${esc(div.jabatan)}
+              </div>
+              <div class="text-base sm:text-lg font-bold text-[#0f172a] leading-snug">
+                ${esc(div.anggota.join(", "))}
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+
+      return `
+        <div class="h-full w-full bg-white/80 rounded-3xl px-6 sm:px-10 py-6 flex flex-col justify-center">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 h-full max-h-[520px] my-auto">
+            ${renderCol(col1, false)}
+            ${renderCol(col2, true)}
+            ${renderCol(col3, true)}
+          </div>
+        </div>
+      `;
+    }
+
+    function nextSlide() {
+      if (SLIDES[currentSlideIndex].id === "upcoming") {
+        const upcoming = JADWAL.filter(item => item.date >= appState.activeDate);
+        const totalPages = Math.max(1, Math.ceil(upcoming.length / 6));
+        if (upcomingPage < totalPages - 1) {
+          upcomingPage++;
+          progressStart = Date.now();
+          renderCurrentSlide();
+          return;
+        } else {
+          upcomingPage = 0;
+        }
+      }
+      if (SLIDES[currentSlideIndex].id === "prayer_media" && appState.media.length > 1) {
+        mediaIndex = (mediaIndex + 1) % appState.media.length;
+      }
+      currentSlideIndex = (currentSlideIndex + 1) % SLIDES.length;
+      progressStart = Date.now();
+      renderCurrentSlide();
+    }
+
+    function prevSlide() {
+      currentSlideIndex = (currentSlideIndex - 1 + SLIDES.length) % SLIDES.length;
+      progressStart = Date.now();
+      renderCurrentSlide();
+    }
+
+    function goToSlide(i) {
+      currentSlideIndex = i;
+      progressStart = Date.now();
+      renderCurrentSlide();
+    }
+
+    function toggleAutoRotate() {
+      isPaused = !isPaused;
+      document.getElementById("pauseBtn").textContent = isPaused ? "Lanjut" : "Jeda";
+      if (!isPaused) progressStart = Date.now();
+    }
+
+    function tickProgressBar() {
+      if (!isPaused && !overlayState.active) {
+        const elapsed = Date.now() - progressStart;
+        const pct = Math.min(100, (elapsed / SLIDE_INTERVAL_MS) * 100);
+        document.getElementById("slideProgressBar").style.width = `${pct}%`;
+        if (elapsed >= SLIDE_INTERVAL_MS) nextSlide();
+      }
+      requestAnimationFrame(tickProgressBar);
+    }
+
+    function triggerAdzanSimulation() {
+      const next = getNextPrayerInfo(new Date());
+      const fardhu = ["Subuh","Dzuhur","Ashar","Maghrib","Isya"];
+      startPrayerOverlay(fardhu.includes(next.name) ? next.name : "Maghrib");
+    }
+
+    function startPrayerOverlay(prayerName) {
+      overlayState = { active: true, prayerName, phase: 1, remaining: 15, total: 15 };
+      document.getElementById("prayerOverlay").classList.remove("hidden");
+      renderOverlayPhase();
+      clearInterval(overlayTimerId);
+      overlayTimerId = setInterval(() => {
+        overlayState.remaining--;
+        if (overlayState.remaining <= 0) advanceOverlayPhase();
+        else updateOverlayTimerUI();
+      }, 1000);
+    }
+
+    function advanceOverlayPhase() {
+      const cfg = appState.timers[overlayState.prayerName] || { iqomah: 7, sholat: 7 };
+      if (overlayState.phase === 1) {
+        overlayState.phase = 2; overlayState.total = cfg.iqomah * 60; overlayState.remaining = overlayState.total;
+      } else if (overlayState.phase === 2) {
+        overlayState.phase = 3; overlayState.total = cfg.sholat * 60; overlayState.remaining = overlayState.total;
+      } else {
+        closePrayerOverlay(); return;
+      }
+      renderOverlayPhase();
+    }
+
+    function skipOverlayPhase() { advanceOverlayPhase(); }
+
+    function renderOverlayPhase() {
+      const wrap = document.getElementById("prayerOverlay");
+      const card = document.getElementById("overlayCard");
+      const title = document.getElementById("overlayPhaseTitle");
+      const sub = document.getElementById("overlaySubtitle");
+      const label = document.getElementById("overlayTimerLabel");
+
+      if (overlayState.phase === 1) {
+        wrap.className = "fixed inset-0 z-50 flex flex-col items-center justify-center p-6 text-white bg-slate-900/80 backdrop-blur-md";
+        card.className = "w-full max-w-3xl rounded-3xl p-8 sm:p-12 text-center shadow-2xl border-2 border-brand-gold/80 bg-gradient-to-br from-brand-navyDark via-brand-navy to-brand-greenDark";
+        title.textContent = `TELAH MASUK WAKTU SHOLAT ${overlayState.prayerName.toUpperCase()}`;
+        sub.textContent = "Mari segera mengambil air wudhu dan memenuhi shaf terdepan";
+        label.textContent = "Menuju Hitung Mundur Iqomah";
+      } else if (overlayState.phase === 2) {
+        wrap.className = "fixed inset-0 z-50 flex flex-col items-center justify-center p-6 text-white bg-slate-900/85 backdrop-blur-md";
+        card.className = "w-full max-w-3xl rounded-3xl p-8 sm:p-12 text-center shadow-2xl border-2 border-brand-gold bg-gradient-to-br from-brand-greenDark via-brand-green to-brand-navyDark";
+        title.textContent = "MENUJU IQOMAH";
+        sub.textContent = `Sholat ${overlayState.prayerName} — Mohon lurus dan rapatkan shaf`;
+        label.textContent = "Sisa Waktu Iqomah";
+      } else {
+        wrap.className = "fixed inset-0 z-50 flex flex-col items-center justify-center p-6 text-white bg-slate-950/95";
+        card.className = "w-full max-w-3xl rounded-3xl p-8 sm:p-12 text-center shadow-2xl border border-slate-700 bg-slate-900/85";
+        title.textContent = `SHOLAT ${overlayState.prayerName.toUpperCase()} SEDANG BERLANGSUNG`;
+        sub.textContent = "Harap tenang & nonaktifkan nada dering ponsel Anda";
+        label.textContent = "Estimasi Kembali ke Papan Informasi";
+      }
+      updateOverlayTimerUI();
+    }
+
+    function updateOverlayTimerUI() {
+      document.getElementById("overlayTimerValue").textContent = formatMS(overlayState.remaining);
+      const pct = Math.max(0, Math.min(100, (overlayState.remaining / overlayState.total) * 100));
+      document.getElementById("overlayProgressBar").style.width = `${pct}%`;
+    }
+
+    function closePrayerOverlay() {
+      clearInterval(overlayTimerId);
+      overlayState.active = false;
+      document.getElementById("prayerOverlay").classList.add("hidden");
+      progressStart = Date.now();
+    }
+
+    function openDateSimModal() {
+      document.getElementById("simDateInput").value = appState.activeDate;
+      document.getElementById("dateSimModal").classList.remove("hidden");
+    }
+    function closeDateSimModal() { document.getElementById("dateSimModal").classList.add("hidden"); }
+    function setQuickSimDate(d) { document.getElementById("simDateInput").value = d; }
+    function applySimDate() {
+      const val = document.getElementById("simDateInput").value;
+      if (val) {
+        simDate = val === todayWIB() ? "" : val;
+        upcomingPage = 0;
+        updateClock();
+        renderCurrentSlide();
+        closeDateSimModal();
+        showToast(`Tanggal aktif diubah ke ${formatTanggalPendek(val)}`);
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      applyHeaderLogo();
+      updateClock();
+      renderCurrentSlide();
+      refreshData();
+      setInterval(updateClock, 1000);
+      setInterval(refreshData, 60000);
+      progressStart = Date.now();
+      tickProgressBar();
+    });
+  </script>
+</body>
+</html>
