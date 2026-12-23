@@ -3,6 +3,7 @@
 | File | Fungsi |
 |---|---|
 | `index.html` | Layar TV (baca data tiap 60 detik) |
+| `login.html` | Pintu masuk, pilih role + PIN |
 | `bendahara.html` | Input infaq (PIN bendahara/admin) |
 | `admin.html` | Pengaturan (PIN admin) |
 | `assets/config.js` | URL Web App Apps Script |

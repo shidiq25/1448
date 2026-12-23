@@ -106,6 +106,7 @@ function doPost(e) {
       case "resetInfaqToday": return json(resetInfaqToday());
       case "saveConfig":      requireAdmin(role); return json(saveConfig(body.config || {}));
       case "saveMedia":       requireAdmin(role); return json(saveMedia(body.media));
+      case "uploadPhoto":     requireAdmin(role); return json(uploadPhoto(body));
       default: throw new Error("Action tidak dikenal.");
     }
   } catch (err) {
@@ -176,8 +177,16 @@ function saveConfig(updates) {
   const allowed = SEED_CONFIG.map(r => r[0]);
   const clean = {};
   Object.keys(updates).forEach(k => { if (allowed.indexOf(k) >= 0) clean[k] = updates[k]; });
-  // Koreksi manual "infaq hari ini" berlaku untuk tanggal hari ini.
-  if ("infaqToday" in clean) clean.infaqDate = today();
+  // "Infaq hari ini" = total hari ini. Selisihnya ikut masuk ke saldo,
+  // kecuali saldo juga diisi manual pada simpan yang sama.
+  if ("infaqToday" in clean) {
+    const cfg = readConfig();
+    const before = cfg.infaqDate === today() ? Number(cfg.infaqToday) || 0 : 0;
+    const diff = (Number(clean.infaqToday) || 0) - before;
+    clean.infaqDate = today();
+    if (!("infaqBalance" in clean)) clean.infaqBalance = (Number(cfg.infaqBalance) || 0) + diff;
+    if (diff) getSheet("INFAQ_LOG").appendRow([nowLabel(), diff, "Input admin"]);
+  }
   if ("infaqToday" in clean || "infaqBalance" in clean) clean.infaqUpdated = "Update terakhir: " + nowLabel();
   writeConfig(clean);
   return { ok: true };
@@ -193,6 +202,27 @@ function saveMedia(items) {
   const all = [SHEETS.MEDIA].concat(rows);
   sh.getRange(1, 1, all.length, 3).setValues(all);
   return { ok: true };
+}
+
+const FOLDER_NAME = "Foto Papan Masjid Al-Iman";
+
+/** Jalankan sekali dari editor untuk memberi izin Google Drive. */
+function izinkanDrive() {
+  getPhotoFolder();
+}
+
+function getPhotoFolder() {
+  const found = DriveApp.getFoldersByName(FOLDER_NAME);
+  return found.hasNext() ? found.next() : DriveApp.createFolder(FOLDER_NAME);
+}
+
+function uploadPhoto(body) {
+  const data = String(body.data || "");
+  if (!data || data.length > 4000000) throw new Error("Foto kosong atau terlalu besar.");
+  const blob = Utilities.newBlob(Utilities.base64Decode(data), "image/jpeg", "foto-" + Date.now() + ".jpg");
+  const file = getPhotoFolder().createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return { ok: true, url: "https://drive.google.com/thumbnail?id=" + file.getId() + "&sz=w1920" };
 }
 
 function writeConfig(updates) {

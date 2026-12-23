@@ -42,17 +42,15 @@
         <p class="text-xs text-emerald-100">Input infaq harian • Saldo otomatis terhitung &amp; tersimpan di Spreadsheet</p>
       </div>
       <div class="flex items-center gap-2 shrink-0">
-        <a href="admin.html" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold transition">Admin</a>
         <a href="index.html" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-bold transition">Display TV &rarr;</a>
       </div>
     </div>
   </header>
 
   <main class="max-w-3xl mx-auto px-4 sm:px-6 py-6 space-y-5">
-    <div class="bg-white rounded-2xl border border-brand-border p-4 shadow-sm flex flex-wrap items-center gap-2">
-      <input id="pinInput" type="password" placeholder="PIN Bendahara" autocomplete="current-password" class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-bold" />
-      <button type="button" onclick="login()" class="px-5 py-2.5 rounded-xl bg-brand-green text-white text-sm font-bold">Masuk</button>
-      <span id="loginStatus" class="text-sm text-slate-500">Masuk dulu untuk memuat data.</span>
+    <div class="bg-white rounded-2xl border border-brand-border p-4 shadow-sm flex flex-wrap items-center justify-between gap-2">
+      <span id="loginStatus" class="text-sm text-slate-500">Memuat…</span>
+      <button type="button" onclick="logout()" class="text-sm font-bold text-red-700 underline">Keluar</button>
     </div>
     <div id="formArea" class="hidden space-y-5">
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -151,18 +149,25 @@
       renderUI();
     }
 
-    async function login() {
-      pin = $("pinInput").value;
-      $("loginStatus").textContent = "Memeriksa…";
+    function logout() {
+      sessionStorage.removeItem("masjid_sesi");
+      location.replace("login.html");
+    }
+
+    async function start() {
+      const sesi = JSON.parse(sessionStorage.getItem("masjid_sesi") || "null");
+      if (!sesi || sesi.role !== "bendahara") return location.replace("login.html");
+      pin = sesi.pin;
       try {
         const res = await Api.send(pin, "login");
         await refresh(res.history);
         $("formArea").classList.remove("hidden");
-        $("loginStatus").textContent = "Terhubung ke Spreadsheet.";
+        $("loginStatus").textContent = "Masuk sebagai Bendahara.";
       } catch (e) {
         $("loginStatus").textContent = e.message;
       }
     }
+    window.addEventListener("DOMContentLoaded", start);
 
     // busy mencegah tombol terpencet dua kali selagi menunggu server.
     async function write(action, payload, done) {

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Masuk - Masjid Al-Iman</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              green: '#0f7a34',
+              greenDark: '#095222',
+              navy: '#0a1e6e',
+              navyDark: '#061245',
+              gold: '#d4af37',
+              surface: '#f4f8f6',
+              border: '#e2ece6'
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <script src="assets/config.js"></script>
+  <script src="assets/api.js"></script>
+</head>
+<body class="font-sans bg-brand-surface text-slate-800 min-h-screen flex items-center justify-center p-4">
+  <form id="loginForm" class="w-full max-w-sm bg-white rounded-3xl border border-brand-border shadow-md p-6 space-y-4">
+    <div class="text-center">
+      <img src="assets/logo.png" alt="Logo Masjid Al-Iman" class="h-24 mx-auto mb-3" />
+      <h1 class="text-lg font-extrabold text-brand-navyDark">Masjid Al-Iman</h1>
+    </div>
+    <div>
+      <label for="role" class="block text-sm font-bold mb-1">Masuk sebagai</label>
+      <select id="role" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white font-bold">
+        <option value="bendahara">Bendahara</option>
+        <option value="admin">Admin</option>
+      </select>
+    </div>
+    <div>
+      <label for="pin" class="block text-sm font-bold mb-1">PIN</label>
+      <input id="pin" type="password" required autocomplete="current-password" class="w-full px-4 py-3 rounded-xl border border-slate-300 font-bold" />
+    </div>
+    <button class="w-full py-3 rounded-xl bg-brand-green text-white font-extrabold">Masuk</button>
+    <p id="status" class="text-sm text-center text-slate-500"></p>
+    <a href="index.html" class="block text-center text-sm font-bold text-brand-navy underline">Lihat layar TV</a>
+  </form>
+  <script>
+    document.getElementById("loginForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const role = document.getElementById("role").value;
+      const pin = document.getElementById("pin").value;
+      const status = document.getElementById("status");
+      status.textContent = "Memeriksa…";
+      try {
+        const res = await Api.send(pin, "login");
+        if (res.role !== role) throw new Error("PIN tidak cocok dengan role yang dipilih.");
+        sessionStorage.setItem("masjid_sesi", JSON.stringify({ role, pin }));
+        location.href = role + ".html";
+      } catch (err) {
+        status.textContent = err.message;
+      }
+    });
+  </script>
+</body>
+</html>
