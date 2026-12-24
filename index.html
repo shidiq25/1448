@@ -12,6 +12,7 @@
   <script>
     tailwind.config = {
       theme: {
+        screens: { sm: "1px", md: "1px", lg: "1px" }, // tata letak selalu versi layar lebar
         extend: {
           colors: {
             brand: {
@@ -79,6 +80,8 @@
       animation: softPulse 2.4s infinite;
     }
 
+    #app { position: fixed; left: 0; top: 0; width: 1280px; transform-origin: 0 0; }
+
     .canvas-bg {
       background-color: #f4f8f6;
       background-image: radial-gradient(rgba(15, 122, 52, 0.07) 1px, transparent 1px);
@@ -94,7 +97,7 @@
 </head>
 <body class="font-sans antialiased text-slate-800 selection:bg-emerald-100 selection:text-brand-navyDark">
 
-  <div id="app" class="h-screen w-screen flex flex-col overflow-hidden canvas-bg">
+  <div id="app" class="flex flex-col overflow-hidden canvas-bg">
 
     <!-- HEADER -->
     <header class="shrink-0 bg-white border-b border-brand-border shadow-soft z-20">
@@ -153,6 +156,11 @@
           <h2 id="slideTitle" class="text-sm sm:text-base lg:text-lg font-extrabold text-brand-navyDark tracking-tight truncate">
             JADWAL SHOLAT &amp; GALERI MASJID
           </h2>
+          <span id="pager" class="hidden shrink-0 flex items-center gap-1 text-xs font-bold text-slate-500">
+            <button onclick="changeUpcomingPage(-1)" aria-label="Halaman sebelumnya" class="w-5 h-5 rounded bg-white border border-brand-border">&lsaquo;</button>
+            <span id="pagerText"></span>
+            <button onclick="changeUpcomingPage(1)" aria-label="Halaman berikutnya" class="w-5 h-5 rounded bg-white border border-brand-border">&rsaquo;</button>
+          </span>
           <span id="netBadge" class="hidden shrink-0 text-[10px] font-bold bg-red-100 text-red-800 border border-red-200 px-2 py-0.5 rounded-full"></span>
           <span id="simBadge" class="hidden shrink-0 text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full">
             Tanggal Uji Coba
@@ -207,7 +215,7 @@
     let serverDate = "";   // activeDate dari Sheet (uji coba)
     let appState = {
       activeDate: todayWIB(), infaqToday: 0, infaqDate: "", infaqBalance: 0, infaqUpdated: "",
-      tickerText: "Memuat data…", specialEvents: "Belum ada kegiatan khusus.", media: [], kotaId: ""
+      tickerText: "Memuat data…", specialEvents: "Belum ada kegiatan khusus.", kotaId: ""
     };
     let prayerTimes = { ...FALLBACK_PRAYER_TIMES };
     let prayerKey = "";
@@ -215,7 +223,6 @@
     const SLIDE_INTERVAL_MS = 10000;
     let currentSlideIndex = 0;
     let upcomingPage = 0;
-    let mediaIndex = 0;
     let isPaused = false;
     let progressStart = Date.now();
 
@@ -228,7 +235,7 @@
       Object.assign(appState, {
         infaqToday: c.infaqToday, infaqDate: c.infaqDate, infaqBalance: c.infaqBalance,
         infaqUpdated: c.infaqUpdated || "", tickerText: c.tickerText || "", specialEvents: c.specialEvents || "Belum ada kegiatan khusus.",
-        media: d.media || [], kotaId: String(c.kotaId || "")
+        kotaId: String(c.kotaId || "")
       });
     }
 
@@ -381,7 +388,7 @@
     }
 
     const ALL_SLIDES = [
-      { id: "prayer_media",   title: "JADWAL SHOLAT & GALERI MASJID" },
+      { id: "prayer_media",   title: "JADWAL SHOLAT" },
       { id: "today_tomorrow", title: "HARI INI & BESOK (KULIAH SUBUH, TAKJIL & TADARUS)" },
       { id: "upcoming",       title: "JADWAL TAKJIL & TADARUS MENDATANG" },
       { id: "infaq",          title: "LAPORAN INFAQ RAMADHAN" },
@@ -425,6 +432,12 @@
         case "panitia":        content = buildSlide6Panitia(); break;
       }
       vp.innerHTML = `<div class="slide-enter h-full w-full">${content}</div>`;
+
+      document.getElementById("pager").classList.toggle("hidden", active.id !== "upcoming");
+      if (active.id === "upcoming") {
+        const total = Math.max(1, Math.ceil(JADWAL.filter(r => r.date >= appState.activeDate).length / 6));
+        document.getElementById("pagerText").textContent = `${upcomingPage + 1}/${total}`;
+      }
     }
 
     function buildSlide1PrayerAndMedia() {
@@ -435,7 +448,7 @@
       const prayerListHtml = order.map(name => {
         const isActive = next.name === name;
         return `
-          <div class="flex items-center justify-between px-4 py-2 sm:py-2.5 rounded-2xl border transition ${
+          <div class="flex items-center justify-between px-4 py-1.5 rounded-2xl border transition ${
             isActive
               ? 'bg-gradient-to-r from-brand-green to-brand-greenLight text-white border-brand-green active-prayer shadow-md'
               : 'bg-slate-50/90 text-slate-800 border-brand-border'
@@ -446,30 +459,7 @@
         `;
       }).join("");
 
-      let rightPanelHtml = "";
-      if (Array.isArray(appState.media) && appState.media.length > 0) {
-        const m = appState.media[mediaIndex % appState.media.length];
-        if (m.type === "video") {
-          rightPanelHtml = `
-            <div class="relative w-full h-full bg-slate-900 rounded-3xl overflow-hidden shadow-card flex items-center justify-center">
-              <video src="${esc(m.url)}" autoplay muted loop playsinline class="w-full h-full object-contain"></video>
-              <div class="absolute bottom-4 left-4 right-4 bg-black/55 backdrop-blur-sm text-white px-4 py-2 rounded-2xl text-sm font-bold truncate">
-                ${esc(m.title)}
-              </div>
-            </div>
-          `;
-        } else {
-          rightPanelHtml = `
-            <div class="relative w-full h-full bg-slate-100 rounded-3xl overflow-hidden shadow-card border border-brand-border flex items-center justify-center">
-              <img src="${esc(m.url)}" alt="${esc(m.title)}" onerror="this.src='https://placehold.co/1200x700/0f7a34/ffffff?text=Masjid+Al-Iman'" class="w-full h-full object-cover" />
-              <div class="absolute bottom-4 left-4 right-4 bg-brand-navyDark/75 backdrop-blur-sm text-white px-4 py-2.5 rounded-2xl text-sm sm:text-base font-bold truncate">
-                ${esc(m.title)}
-              </div>
-            </div>
-          `;
-        }
-      } else {
-        rightPanelHtml = `
+      const rightPanelHtml = `
           <div class="h-full w-full rounded-3xl shadow-card border border-brand-border bg-gradient-to-br from-brand-navyDark via-brand-navy to-brand-greenDark text-white p-8 sm:p-10 flex flex-col justify-between relative overflow-hidden">
             <div class="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-white/5"></div>
             <div class="absolute -left-10 -bottom-16 w-64 h-64 rounded-full bg-brand-gold/10"></div>
@@ -504,7 +494,6 @@
             </div>
           </div>
         `;
-      }
 
       return `
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 h-full">
@@ -602,26 +591,15 @@
       const slice = upcoming.slice(upcomingPage * perPage, upcomingPage * perPage + perPage);
 
       return `
-        <div class="bg-white rounded-3xl shadow-card border border-brand-border p-5 flex flex-col justify-between h-full">
-          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-2 border-b border-brand-border shrink-0">
-            <div class="text-sm font-bold text-slate-600">
-              Menampilkan <span class="text-brand-green font-extrabold">${upcoming.length} hari tersisa</span> — tanggal yang sudah lewat otomatis disembunyikan.
-            </div>
-            <div class="flex items-center gap-2">
-              <button onclick="changeUpcomingPage(-1)" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">&larr;</button>
-              <span class="text-xs font-extrabold text-brand-navy">Halaman ${upcomingPage + 1} / ${totalPages}</span>
-              <button onclick="changeUpcomingPage(1)" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">&rarr;</button>
-            </div>
-          </div>
-
+        <div class="bg-white rounded-3xl shadow-card border border-brand-border p-3 flex flex-col h-full">
           <div class="flex-1 overflow-hidden">
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="bg-brand-navy text-white text-xs sm:text-sm uppercase tracking-wider">
-                  <th class="py-3 px-4 rounded-tl-xl">Tanggal</th>
-                  <th class="py-3 px-3">Hari</th>
-                  <th class="py-3 px-3">Pemberi Snack Takjilan</th>
-                  <th class="py-3 px-4 rounded-tr-xl">Pemberi Snack Tadarus</th>
+                  <th class="py-2.5 px-4 rounded-tl-xl">Tanggal</th>
+                  <th class="py-2.5 px-3">Hari</th>
+                  <th class="py-2.5 px-3">Pemberi Snack Takjilan</th>
+                  <th class="py-2.5 px-4 rounded-tr-xl">Pemberi Snack Tadarus</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-brand-border text-sm sm:text-base">
@@ -629,17 +607,17 @@
                   const isToday = row.date === appState.activeDate;
                   return `
                     <tr class="${isToday ? 'bg-emerald-50' : idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/60'}">
-                      <td class="py-3 px-4 whitespace-nowrap font-extrabold text-brand-navyDark">
+                      <td class="py-2.5 px-4 whitespace-nowrap font-extrabold text-brand-navyDark">
                         ${formatTanggalPendek(row.date)}
                         ${isToday ? '<span class="ml-1.5 px-2 py-0.5 text-[10px] rounded-full bg-brand-green text-white uppercase">Hari Ini</span>' : ''}
                       </td>
-                      <td class="py-3 px-3 whitespace-nowrap font-bold text-slate-600">${esc(row.hari)}</td>
-                      <td class="py-3 px-3">
+                      <td class="py-2.5 px-3 whitespace-nowrap font-bold text-slate-600">${esc(row.hari)}</td>
+                      <td class="py-2.5 px-3">
                         <div class="flex flex-wrap gap-1.5">
                           ${row.takjil.map(t => `<span class="bg-emerald-100/80 text-brand-greenDark px-2.5 py-0.5 rounded-lg text-xs sm:text-sm font-bold">${esc(t)}</span>`).join("")}
                         </div>
                       </td>
-                      <td class="py-3 px-4 font-extrabold text-brand-navy">${esc(row.tadarus)}</td>
+                      <td class="py-2.5 px-4 font-extrabold text-brand-navy">${esc(row.tadarus)}</td>
                     </tr>
                   `;
                 }).join("")}
@@ -770,9 +748,6 @@
           upcomingPage = 0;
         }
       }
-      if (SLIDES[currentSlideIndex].id === "prayer_media" && appState.media.length > 1) {
-        mediaIndex = (mediaIndex + 1) % appState.media.length;
-      }
       currentSlideIndex = (currentSlideIndex + 1) % SLIDES.length;
       progressStart = Date.now();
       renderCurrentSlide();
@@ -806,7 +781,16 @@
       requestAnimationFrame(tickProgressBar);
     }
 
+    function fitStage() {
+      const app = document.getElementById("app");
+      const scale = window.innerWidth / 1280;
+      app.style.height = `${window.innerHeight / scale}px`;
+      app.style.transform = `scale(${scale})`;
+    }
+    window.addEventListener("resize", fitStage);
+
     window.addEventListener("DOMContentLoaded", () => {
+      fitStage();
       updateClock();
       renderCurrentSlide();
       refreshData();

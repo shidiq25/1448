@@ -21,8 +21,7 @@ const SHEETS = {
   JADWAL: ["TANGGAL", "HARI", "KULIAH_SUBUH", "SNACK_TAKJIL", "SNACK_TADARUS"],
   INFAQ_LOG: ["WAKTU", "NOMINAL", "KETERANGAN"],
   AGENDA: ["NO", "NAMA_KEGIATAN", "JADWAL"],
-  PANITIA: ["NO", "JABATAN", "ANGGOTA"],
-  MEDIA: ["TYPE", "TITLE", "URL"]
+  PANITIA: ["NO", "JABATAN", "ANGGOTA"]
 };
 const PRAYERS = ["Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya"];
 
@@ -84,8 +83,7 @@ function doGet() {
       panitia: readRows("PANITIA").filter(r => r[1]).map(r => ({
         jabatan: String(r[1]),
         anggota: String(r[2]).split(",").map(s => s.trim()).filter(Boolean)
-      })),
-      media: readRows("MEDIA").filter(r => r[2]).map(r => ({ type: String(r[0] || "image"), title: String(r[1]), url: String(r[2]) }))
+      }))
     });
   } catch (err) {
     return json({ ok: false, error: err.message });
@@ -105,8 +103,6 @@ function doPost(e) {
       case "addInfaq":        return json(addInfaq(body));
       case "resetInfaqToday": return json(resetInfaqToday());
       case "saveConfig":      requireAdmin(role); return json(saveConfig(body.config || {}));
-      case "saveMedia":       requireAdmin(role); return json(saveMedia(body.media));
-      case "uploadPhoto":     requireAdmin(role); return json(uploadPhoto(body));
       default: throw new Error("Action tidak dikenal.");
     }
   } catch (err) {
@@ -187,42 +183,13 @@ function saveConfig(updates) {
     if (!("infaqBalance" in clean)) clean.infaqBalance = (Number(cfg.infaqBalance) || 0) + diff;
     if (diff) getSheet("INFAQ_LOG").appendRow([nowLabel(), diff, "Input admin"]);
   }
+  else if ("infaqBalance" in clean) {
+    const diff = (Number(clean.infaqBalance) || 0) - (Number(readConfig().infaqBalance) || 0);
+    if (diff) getSheet("INFAQ_LOG").appendRow([nowLabel(), diff, "Koreksi saldo"]);
+  }
   if ("infaqToday" in clean || "infaqBalance" in clean) clean.infaqUpdated = "Update terakhir: " + nowLabel();
   writeConfig(clean);
   return { ok: true };
-}
-
-function saveMedia(items) {
-  if (!Array.isArray(items)) throw new Error("Data media tidak valid.");
-  const rows = items
-    .filter(m => /^https:\/\//i.test(String(m.url || "")))
-    .map(m => [m.type === "video" ? "video" : "image", safe(String(m.title || "")), String(m.url)]);
-  const sh = getSheet("MEDIA");
-  sh.clearContents();
-  const all = [SHEETS.MEDIA].concat(rows);
-  sh.getRange(1, 1, all.length, 3).setValues(all);
-  return { ok: true };
-}
-
-const FOLDER_NAME = "Foto Papan Masjid Al-Iman";
-
-/** Jalankan sekali dari editor untuk memberi izin Google Drive. */
-function izinkanDrive() {
-  getPhotoFolder();
-}
-
-function getPhotoFolder() {
-  const found = DriveApp.getFoldersByName(FOLDER_NAME);
-  return found.hasNext() ? found.next() : DriveApp.createFolder(FOLDER_NAME);
-}
-
-function uploadPhoto(body) {
-  const data = String(body.data || "");
-  if (!data || data.length > 4000000) throw new Error("Foto kosong atau terlalu besar.");
-  const blob = Utilities.newBlob(Utilities.base64Decode(data), "image/jpeg", "foto-" + Date.now() + ".jpg");
-  const file = getPhotoFolder().createFile(blob);
-  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-  return { ok: true, url: "https://drive.google.com/thumbnail?id=" + file.getId() + "&sz=w1920" };
 }
 
 function writeConfig(updates) {

@@ -32,6 +32,7 @@
   </script>
   <script src="assets/config.js"></script>
   <script src="assets/api.js"></script>
+  <script src="assets/infaq.js"></script>
 </head>
 <body class="font-sans bg-brand-surface text-slate-800 min-h-screen">
 
@@ -61,7 +62,6 @@
       <button onclick="switchTab('infaq')" data-tab="infaq" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-bold bg-white text-slate-600 border border-brand-border hover:bg-slate-50 shrink-0">Infaq Ramadhan</button>
       
       <button onclick="switchTab('agenda')" data-tab="agenda" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-bold bg-white text-slate-600 border border-brand-border hover:bg-slate-50 shrink-0">Kegiatan &amp; Ticker</button>
-      <button onclick="switchTab('media')" data-tab="media" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-bold bg-white text-slate-600 border border-brand-border hover:bg-slate-50 shrink-0">Galeri Foto/Video</button>
     </div>
 
     <!-- TAB 1: TANGGAL UJI COBA -->
@@ -71,26 +71,16 @@
     </section>
 
     <!-- TAB 2: INFAQ -->
-    <section id="tab-infaq" class="tab-panel hidden bg-white rounded-3xl border border-brand-border shadow-sm p-5 sm:p-6 space-y-5">
-      <div>
-        <h2 class="text-lg font-extrabold text-brand-navyDark">Laporan Infaq Ramadhan</h2>
-        <p class="text-xs sm:text-sm text-slate-500">"Infaq Hari Ini" adalah total hari ini; selisihnya otomatis masuk ke saldo. Ubah saldo hanya untuk koreksi atau saldo awal.</p>
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label class="block text-sm font-bold text-slate-700 mb-1">Infaq Hari Ini (Rp)</label>
-          <input id="admInfaqToday" type="number" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-green outline-none font-semibold" />
+    <section id="tab-infaq" class="tab-panel hidden space-y-5">
+      <div id="infaqBox" class="space-y-5"></div>
+      <details class="bg-white rounded-2xl border border-amber-300 p-4">
+        <summary class="text-sm font-extrabold text-amber-800 cursor-pointer">Koreksi Saldo (khusus admin)</summary>
+        <p class="text-xs text-slate-500 my-2">Untuk saldo awal atau membetulkan selisih. Angka ini mengganti saldo sekarang.</p>
+        <div class="flex gap-2">
+          <input id="admSaldo" type="number" min="0" placeholder="Saldo yang benar (Rp)" class="flex-1 min-w-0 px-4 py-2.5 rounded-xl border border-slate-300 font-bold" />
+          <button type="button" onclick="correctBalance()" class="px-4 py-2.5 rounded-xl bg-amber-600 text-white text-sm font-bold">Ganti Saldo</button>
         </div>
-        <div>
-          <label class="block text-sm font-bold text-slate-700 mb-1">Saldo per Hari Ini (Rp)</label>
-          <input id="admInfaqBalance" type="number" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-green outline-none font-semibold" />
-        </div>
-        <div class="sm:col-span-2">
-          <label class="block text-sm font-bold text-slate-700 mb-1">Keterangan Waktu Update</label>
-          <input id="admInfaqUpdated" type="text" readonly placeholder="Contoh: Update terakhir: 7 Feb 2027, 17:30 WIB"
-            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-green outline-none" />
-        </div>
-      </div>
+      </details>
     </section>
 
     <!-- TAB 4: AGENDA & TICKER -->
@@ -109,30 +99,10 @@
       </div>
     </section>
 
-    <!-- TAB 5: MEDIA -->
-    <section id="tab-media" class="tab-panel hidden bg-white rounded-3xl border border-brand-border shadow-sm p-5 sm:p-6 space-y-4">
-      <div>
-        <h2 class="text-lg font-extrabold text-brand-navyDark">Galeri Foto &amp; Video (Tampil di Halaman Utama)</h2>
-        <p class="text-xs sm:text-sm text-slate-500">Jika daftar kosong, layar TV otomatis menampilkan kartu sambutan Masjid Al-Iman.</p>
-      </div>
-      <label class="block rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50 p-4 text-sm font-bold text-brand-green">
-        Upload foto dari HP/laptop
-        <input id="photoInput" type="file" accept="image/*" onchange="uploadPhoto(this)" class="block w-full mt-2 text-sm" />
-      </label>
-      <div id="admMediaList" class="space-y-2"></div>
-      <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-2">
-        <select id="newMediaType" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
-          <option value="image">Foto (Image)</option>
-          <option value="video">Video (MP4)</option>
-        </select>
-        <input id="newMediaTitle" type="text" placeholder="Judul / Caption" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
-        <input id="newMediaUrl" type="url" placeholder="https://..." class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
-        <button type="button" onclick="addMediaItem()" class="px-4 py-2.5 rounded-xl bg-brand-navy hover:bg-brand-navyDark text-white text-sm font-bold">+ Tambah</button>
-      </div>
-    </section>
+
 
     <!-- Action Bar -->
-    <div class="bg-white rounded-2xl border border-brand-border p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+    <div id="actionBar" class="bg-white rounded-2xl border border-brand-border p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
       <button type="button" onclick="reloadData()" class="px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-sm font-bold">
         Muat Ulang dari Spreadsheet
       </button>
@@ -149,8 +119,7 @@
   </div>
 
   <script>
-    let state = { media: [] };
-    let original = { config: {}, media: "[]" };
+    let original = {};
     let pin = "";
     const $ = id => document.getElementById(id);
 
@@ -165,6 +134,7 @@
       pin = sesi.pin;
       try {
         await reloadData();
+        await Infaq.mount($("infaqBox"), pin);
         $("formArea").classList.remove("hidden");
         $("loginStatus").textContent = "Masuk sebagai Admin.";
       } catch (e) {
@@ -176,48 +146,29 @@
     async function reloadData() {
       const data = await Api.load();
       const c = data.config;
-      original = { config: c, media: JSON.stringify(data.media) };
-      state = { media: data.media };
+      original = c;
       populateForm();
     }
 
-    // Foto diperkecil dulu di HP supaya cepat terkirim.
-    async function shrink(file) {
-      const img = await createImageBitmap(file);
-      const scale = Math.min(1, 1920 / Math.max(img.width, img.height));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-      return canvas.toDataURL("image/jpeg", 0.85).split(",")[1];
-    }
 
-    async function uploadPhoto(input) {
-      const file = input.files[0];
-      if (!file) return;
-      input.disabled = true;
-      showToast("Mengunggah…");
+
+    async function correctBalance() {
+      const value = $("admSaldo").value;
+      if (value === "" || Number(value) < 0) return showToast("Isi saldo yang benar dulu.");
+      if (!confirm("Ganti saldo menjadi Rp " + Number(value).toLocaleString("id-ID") + "?")) return;
       try {
-        const res = await Api.send(pin, "uploadPhoto", { data: await shrink(file) });
-        state.media.push({ type: "image", title: $("newMediaTitle").value.trim() || "Dokumentasi Masjid Al-Iman", url: res.url });
-        await Api.send(pin, "saveMedia", { media: state.media });
-        original.media = JSON.stringify(state.media);
-        $("newMediaTitle").value = "";
-        renderMediaList();
-        showToast("Foto terpasang di TV.");
+        await Api.send(pin, "saveConfig", { config: { infaqBalance: Number(value) } });
+        $("admSaldo").value = "";
+        await Infaq.reload();
+        showToast("Saldo diperbarui.");
       } catch (e) {
         showToast("Gagal: " + e.message);
-      } finally {
-        input.disabled = false;
-        input.value = "";
       }
     }
 
     function formValues() {
       const out = {
         activeDate: $("admActiveDate").value,
-        infaqToday: Number($("admInfaqToday").value) || 0,
-        infaqBalance: Number($("admInfaqBalance").value) || 0,
         tickerText: $("admTickerText").value.trim(),
         specialEvents: $("admSpecialEvents").value.trim() || "Belum ada kegiatan khusus."
       };
@@ -232,7 +183,6 @@
       Object.keys(now).forEach(k => { if (now[k] !== loadedForm[k]) changed[k] = now[k]; });
       try {
         if (Object.keys(changed).length) await Api.send(pin, "saveConfig", { config: changed });
-        if (JSON.stringify(state.media) !== original.media) await Api.send(pin, "saveMedia", { media: state.media });
         await reloadData();
         showToast("Tersimpan ke Spreadsheet.");
       } catch (e) {
@@ -251,6 +201,7 @@
     function switchTab(name) {
       document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
       document.getElementById(`tab-${name}`).classList.remove("hidden");
+      document.getElementById("actionBar").classList.toggle("hidden", name === "infaq");
       document.querySelectorAll(".tab-btn").forEach(btn => {
         btn.className = btn.dataset.tab === name
           ? "tab-btn px-4 py-2.5 rounded-xl text-sm font-bold bg-brand-green text-white shadow-sm shrink-0"
@@ -262,48 +213,14 @@
 
 
 
-    function renderMediaList() {
-      const wrap = document.getElementById("admMediaList");
-      if (!state.media.length) {
-        wrap.innerHTML = `<div class="text-sm text-slate-400 italic p-3 rounded-xl bg-slate-50 border border-slate-200">Belum ada media foto/video.</div>`;
-        return;
-      }
-      wrap.innerHTML = state.media.map((m, i) => `
-        <div class="flex items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm">
-          <div class="truncate">
-            <span class="uppercase text-[10px] font-bold bg-brand-navy text-white px-2 py-0.5 rounded mr-1.5">${esc(m.type)}</span>
-            <strong>${esc(m.title)}</strong> — <span class="text-slate-500">${esc(m.url)}</span>
-          </div>
-          <button type="button" onclick="removeMediaItem(${i})" class="text-red-600 hover:text-red-800 text-xs font-bold px-2 py-1 shrink-0">Hapus</button>
-        </div>
-      `).join("");
-    }
 
-    function addMediaItem() {
-      const type = document.getElementById("newMediaType").value;
-      const title = document.getElementById("newMediaTitle").value.trim() || "Dokumentasi Masjid Al-Iman";
-      const url = document.getElementById("newMediaUrl").value.trim();
-      if (!/^https:\/\//i.test(url)) return showToast("URL foto/video harus diawali https://");
-      state.media.push({ type, title, url });
-      document.getElementById("newMediaTitle").value = "";
-      document.getElementById("newMediaUrl").value = "";
-      renderMediaList();
-    }
 
-    function removeMediaItem(idx) {
-      state.media.splice(idx, 1);
-      renderMediaList();
-    }
 
     function populateForm() {
-      const c = original.config;
+      const c = original;
       document.getElementById("admActiveDate").value = c.activeDate || "";
-      document.getElementById("admInfaqToday").value = c.infaqDate === todayWIB() ? c.infaqToday : 0;
-      document.getElementById("admInfaqBalance").value = c.infaqBalance ?? "";
-      document.getElementById("admInfaqUpdated").value = c.infaqUpdated ?? "";
       document.getElementById("admTickerText").value = c.tickerText ?? "";
       document.getElementById("admSpecialEvents").value = c.specialEvents ?? "";
-      renderMediaList();
       loadedForm = formValues();
     }
   </script>

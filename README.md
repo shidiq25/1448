@@ -6,6 +6,7 @@
 | `login.html` | Pintu masuk, pilih role + PIN |
 | `bendahara.html` | Input infaq (PIN bendahara/admin) |
 | `admin.html` | Pengaturan (PIN admin) |
+| `assets/infaq.js` | Menu infaq bersama (admin & bendahara) |
 | `assets/config.js` | URL Web App Apps Script |
 | `apps-script/Code.gs` | Backend di Google Spreadsheet |
 
