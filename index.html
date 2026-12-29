@@ -72,13 +72,6 @@
       animation-play-state: paused;
     }
 
-    @keyframes softPulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
-      50% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
-    }
-    .active-prayer {
-      animation: softPulse 2.4s infinite;
-    }
 
     #app { position: fixed; left: 0; top: 0; width: 1280px; transform-origin: 0 0; }
 
@@ -145,7 +138,7 @@
       </div>
 
       <div class="w-full h-1 bg-slate-100 overflow-hidden">
-        <div id="slideProgressBar" class="h-full bg-gradient-to-r from-brand-green via-brand-greenLight to-brand-navy transition-all duration-100" style="width: 0%;"></div>
+        <div id="slideProgressBar" class="h-full bg-gradient-to-r from-brand-green via-brand-greenLight to-brand-navy" style="width: 100%; transform-origin: left; transform: scaleX(0); will-change: transform;"></div>
       </div>
     </header>
 
@@ -450,7 +443,7 @@
         return `
           <div class="flex items-center justify-between px-4 py-1.5 rounded-2xl border transition ${
             isActive
-              ? 'bg-gradient-to-r from-brand-green to-brand-greenLight text-white border-brand-green active-prayer shadow-md'
+              ? 'bg-gradient-to-r from-brand-green to-brand-greenLight text-white border-brand-green shadow-md'
               : 'bg-slate-50/90 text-slate-800 border-brand-border'
           }">
             <span class="text-sm sm:text-base font-bold uppercase tracking-wide ${isActive ? 'text-white' : 'text-slate-600'}">${name}</span>
@@ -483,7 +476,7 @@
               </p>
             </div>
 
-            <div class="relative z-10 bg-black/25 backdrop-blur-sm border border-white/15 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+            <div class="relative z-10 bg-black/25 border border-white/15 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
               <div>
                 <div class="text-xs font-bold uppercase tracking-widest text-brand-goldSoft mb-1">Menuju Waktu Sholat Berikutnya</div>
                 <div id="slide1NextName" class="text-xl sm:text-2xl font-extrabold text-white">${next.name.toUpperCase()} (${next.time})</div>
@@ -775,7 +768,7 @@
       if (!isPaused && SLIDES.length) {
         const elapsed = Date.now() - progressStart;
         const pct = Math.min(100, (elapsed / SLIDE_INTERVAL_MS) * 100);
-        document.getElementById("slideProgressBar").style.width = `${pct}%`;
+        document.getElementById("slideProgressBar").style.transform = `scaleX(${pct / 100})`;
         if (elapsed >= SLIDE_INTERVAL_MS) nextSlide();
       }
       requestAnimationFrame(tickProgressBar);
